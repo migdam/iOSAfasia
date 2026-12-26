@@ -14,6 +14,8 @@ struct SessionCompletionView: View {
     let engine: SessionEngine
     let onClose: () -> Void
 
+    @State private var shownAt = Date()
+
     private var phrases: Phrasebook { localizationManager.phrasebook }
     private var total: Int { engine.session.exercises.count }
 
@@ -43,7 +45,10 @@ struct SessionCompletionView: View {
             .readableWidth()
         }
         .safeAreaInset(edge: .bottom) {
-            Button(phrases.text("back"), action: onClose)
+            Button(phrases.text("back")) {
+                // Not with the second half of a double tap on "Finish", in the same place.
+                if Date().timeIntervalSince(shownAt) > 0.7 { onClose() }
+            }
                 .buttonStyle(.primary)
                 .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("done")

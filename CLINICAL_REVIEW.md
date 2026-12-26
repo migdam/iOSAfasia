@@ -83,13 +83,15 @@ more preserved, so progress can look good without training the impaired skill.
 **File:** `Services/TherapyEngine.swift`
 Aphasic responses include phonemic paraphasias ("cay"→"cake"), self-corrections, and
 spelling slips (agraphia).
-- ✅ Near-misses are credited as **"Almost!"**: case, accents, punctuation, self-corrections,
-  repeated letters, and small edits (a quarter of the letters).
+- ✅ Near-misses are credited as **"Almost!"**: one letter in four, repeated letters, spelling
+  by ear ("pociong"), another form of the word ("kota"), and self-corrections.
+- ✅ **Fully correct:** synonyms ("bike", "auto"), missing accents, the whole sentence instead of
+  the missing word, and the word with something added ("a black cat").
 - ✅ **Tightened after testing:** no tolerance for words of up to three letters or for choices
-  from a list, and another known word is never a slip. Before, "horse" passed for
-  "house" and "jajko" (egg) for "jabłko" (apple).
-- ✅ Synonyms ("bike", "auto") are fully correct.
-- 🟡 **Validate:** the 25% tolerance, per type of task.
+  from a list, and another real word is not a slip. Scoring the 20,000 most frequent words of
+  each language against every answer showed which ones passed by mistake: "horse" and "mouse"
+  for "house", "mother" for "father", "jajko" (egg) for "jabłko" (apple).
+- 🟡 **Validate:** the tolerance of one letter in four, per type of task.
 
 ### 4. Cueing hierarchy — High
 **Files:** `Services/TherapyEngine.swift`, `Services/Phonology.swift`, `Services/SessionEngine.swift`
@@ -126,7 +128,8 @@ Aphasia is heterogeneous (Broca's, Wernicke's, anomic, conduction, global, PPA�
 - ✅ **Daily practice** with spaced repetition: a missed word returns the same day, a known one
   after 3, 7 and 14 days. In a study with four people, spaced naming practice was better
   retained than massed practice [1]; this is promising, not settled.
-- ✅ **A level per skill**, because aphasia affects skills unevenly.
+- ✅ **A level per skill**, because aphasia affects skills unevenly. The skills take turns, also on
+  days when many words come back.
 - ⬜ **Still needed:** a baseline assessment and a clinician's view of the results.
 
 ### 9. Visual accessibility — Medium
@@ -154,8 +157,9 @@ language-specific and must not be machine translated.
 - ✅ **12, 13:** see findings 4 and 3.
 - ✅ **14:** exercises, cues and the reading voice now share one language, whatever language
   the interface uses.
-- ✅ **15:** an unfinished session can be continued for a week. Results that cannot be sent
-  wait on the device. Fatigue is common after a stroke; stopping should cost nothing.
+- ✅ **15:** unfinished sessions can be continued for a week, and a session counts as soon as its
+  last answer is given. Results that cannot be sent wait on the device. Fatigue is common
+  after a stroke; stopping should cost nothing.
 
 ---
 

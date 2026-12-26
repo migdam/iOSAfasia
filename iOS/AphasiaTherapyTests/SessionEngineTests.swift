@@ -130,6 +130,16 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(engine.responses.count, 6)
     }
 
+    func testASessionIsCompleteOnceTheLastResultIsShown() throws {
+        var engine = SessionEngine(session: try session("en", "naming-beginner-1"))
+        for _ in 0..<5 { engine.skip(timeSpent: 1) }
+        XCTAssertTrue(engine.isLastExercise)
+        XCTAssertFalse(engine.isComplete)
+        engine.submit(engine.exercise?.correctAnswer ?? "", timeSpent: 1)
+        XCTAssertEqual(engine.phase, .feedback)
+        XCTAssertTrue(engine.isComplete, "nothing is missing, whether or not \"Finish\" is pressed")
+    }
+
     func testASessionWithoutExercisesIsFinished() throws {
         var empty = try session("en", "naming-beginner-1")
         empty.exercises = []

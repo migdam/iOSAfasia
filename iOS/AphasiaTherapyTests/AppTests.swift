@@ -7,6 +7,7 @@
 //
 
 #if canImport(UIKit)
+import AVFoundation
 import UIKit
 import XCTest
 @testable import AphasiaTherapy
@@ -173,13 +174,32 @@ final class AppTests: XCTestCase {
     }
 
     /// Through the audio session and the synthesizer, and back.
+    @MainActor
     func testReadingAloudStartsAndEnds() async throws {
         let speech = SpeechService.shared
         try XCTSkipUnless(speech.canSpeak("pl"), "no Polish voice here")
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType.rawValue)
+        try XCTSkipIf(outputs.isEmpty, "nothing to hear it with, as on some test machines")
         speech.speak("kot", languageCode: "pl")
         XCTAssertTrue(speech.isSpeaking)
-        for _ in 0..<600 where speech.isSpeaking { try await Task.sleep(nanoseconds: 100_000_000) }
-        XCTAssertFalse(speech.isSpeaking, "still reading after a minute")
+        for _ in 0..<400 where speech.isSpeaking { try await Task.sleep(nanoseconds: 100_000_000) }
+        XCTAssertFalse(speech.isSpeaking, "still reading after 40 s, through \(outputs)")
+    }
+
+    /// The microphone would hear the app itself and might take that for the answer.
+    @MainActor
+    func testReadingAloudEndsListening() throws {
+        try XCTSkipUnless(SpeechService.shared.canSpeak("pl"), "no Polish voice here")
+        setenv("UITEST_SPEECH", "kot", 1)
+        defer {
+            unsetenv("UITEST_SPEECH")
+            SpeechService.shared.stop()
+        }
+        let recognizer = SpeechRecognitionService()
+        recognizer.start(language: "pl", expected: ["kot"], isExpected: { _ in true }, onResult: { XCTFail("heard \($0)") })
+        XCTAssertEqual(recognizer.state, .listening)
+        SpeechService.shared.speak("kot", languageCode: "pl")
+        XCTAssertEqual(recognizer.state, .idle)
     }
 
     func testPermissionTextsExistInBothLanguages() throws {

@@ -162,14 +162,16 @@ extension Language {
     /// rather than translated by a machine.
     static let withBuiltInContent: [Language] = [.english, .polish]
 
-    /// The best match for the languages set on the device, in order of preference.
+    /// The best match for the languages set on the device, in order of preference. One
+    /// with exercises goes first: with Ukrainian and then Polish on the list, Polish is
+    /// more use than Ukrainian, which would show everything in English.
+    ///
     /// Someone with aphasia should not have to find a language menu first.
     static func preferred(from identifiers: [String] = Locale.preferredLanguages) -> Language {
-        for identifier in identifiers {
-            let code = identifier.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init) ?? ""
-            if let language = Language(rawValue: code.lowercased()) { return language }
-            if code.lowercased() == "nb" || code.lowercased() == "nn" { return .norwegian }
+        let languages = identifiers.compactMap { identifier -> Language? in
+            let code = identifier.split(whereSeparator: { $0 == "-" || $0 == "_" }).first?.lowercased() ?? ""
+            return ["nb", "nn"].contains(code) ? .norwegian : Language(rawValue: code)
         }
-        return .english
+        return languages.first(where: withBuiltInContent.contains) ?? languages.first ?? .english
     }
 }

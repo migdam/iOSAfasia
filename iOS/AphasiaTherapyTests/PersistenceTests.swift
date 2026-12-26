@@ -31,7 +31,7 @@ final class PersistenceTests: XCTestCase {
         SessionDraftStore(defaults: defaults).save(engine)
 
         // A new store, as after the app was closed.
-        var resumed = try XCTUnwrap(SessionDraftStore(defaults: defaults).load()).engine
+        var resumed = try XCTUnwrap(SessionDraftStore(defaults: defaults).latest()).engine
         XCTAssertEqual(resumed, engine)
         XCTAssertEqual(resumed.index, 1)
         XCTAssertEqual(resumed.revealedCueCount, 1, "cues already shown stay visible")
@@ -43,15 +43,15 @@ final class PersistenceTests: XCTestCase {
         let store = SessionDraftStore(defaults: defaults)
         var engine = SessionEngine(session: session)
         store.save(engine)
-        XCTAssertNil(store.load())
+        XCTAssertNil(store.latest())
 
         engine.skip(timeSpent: 1)
         store.save(engine)
-        XCTAssertNotNil(store.load())
+        XCTAssertNotNil(store.latest())
 
         while engine.phase != .finished { engine.skip(timeSpent: 1) }
         store.save(engine)
-        XCTAssertNil(store.load(), "a finished session is not offered again")
+        XCTAssertNil(store.latest(), "a finished session is not offered again")
     }
 
     func testAnOldDraftExpires() {
@@ -60,8 +60,77 @@ final class PersistenceTests: XCTestCase {
         engine.skip(timeSpent: 1)
         let now = Date()
         store.save(engine, now: now)
-        XCTAssertNotNil(store.load(now: now.addingTimeInterval(6 * 24 * 3600)))
-        XCTAssertNil(store.load(now: now.addingTimeInterval(8 * 24 * 3600)))
+        XCTAssertNotNil(store.latest(now: now.addingTimeInterval(6 * 24 * 3600)))
+        XCTAssertNil(store.latest(now: now.addingTimeInterval(8 * 24 * 3600)))
+    }
+
+    private func started(_ index: Int) -> SessionEngine {
+        var engine = SessionEngine(session: SampleContent.sessions(language: "pl")[index])
+        engine.skip(timeSpent: 1)
+        return engine
+    }
+
+    func testTryingAnotherSessionDoesNotCostTheUnfinishedOne() {
+        let store = SessionDraftStore(defaults: defaults)
+        store.save(started(0))
+        store.save(started(1))
+        XCTAssertEqual(store.latest()?.engine, started(1), "the one left last comes first")
+
+        store.remove(sessionId: started(1).session.id)
+        XCTAssertEqual(store.latest()?.engine, started(0))
+        store.save(started(0))
+        store.remove(sessionId: started(0).session.id)
+        XCTAssertNil(store.latest(), "the same session is kept only once")
+    }
+
+    func testOnlyAFewUnfinishedSessionsAreKept() {
+        let store = SessionDraftStore(defaults: defaults)
+        for index in 0...SessionDraftStore.maxEntries { store.save(started(index)) }
+        for index in (1...SessionDraftStore.maxEntries).reversed() {
+            XCTAssertEqual(store.latest()?.engine, started(index))
+            store.remove(sessionId: started(index).session.id)
+        }
+        XCTAssertNil(store.latest(), "the oldest one had to go")
+    }
+
+    // MARK: On a shared device
+
+    private func practice() {
+        PracticeStore(defaults: defaults).markDailyPracticeDone()
+        LocalProgressStore(defaults: defaults).record(sessionName: "A", type: .mixed, score: 80, timeSpent: 60, exercisesCompleted: 8)
+        SessionDraftStore(defaults: defaults).save(started(0))
+    }
+
+    private var hasResults: [Bool] {
+        [PracticeStore(defaults: defaults).profile.lastDailyPractice != nil,
+         LocalProgressStore(defaults: defaults).userProgress().completedSessions > 0,
+         SessionDraftStore(defaults: defaults).latest() != nil]
+    }
+
+    func testEveryoneSeesOnlyTheirOwnResults() {
+        ResultsOwner.change(to: "anna", in: defaults)
+        practice()
+        XCTAssertEqual(hasResults, [true, true, true])
+
+        ResultsOwner.change(to: nil, in: defaults)
+        XCTAssertEqual(hasResults, [false, false, false], "logged out")
+        ResultsOwner.change(to: "piotr", in: defaults)
+        XCTAssertEqual(hasResults, [false, false, false])
+        ResultsOwner.change(to: "anna", in: defaults)
+        XCTAssertEqual(hasResults, [true, true, true], "nothing was lost")
+    }
+
+    func testLoggingInKeepsWhatWasPracticedWithoutAnAccount() {
+        practice()
+        ResultsOwner.change(to: "anna", in: defaults)
+        XCTAssertEqual(hasResults, [true, true, true])
+        ResultsOwner.change(to: nil, in: defaults)
+        XCTAssertEqual(hasResults, [false, false, false], "it belongs to Anna now")
+
+        // Later practice without an account is not mixed with hers.
+        practice()
+        ResultsOwner.change(to: "anna", in: defaults)
+        XCTAssertEqual(LocalProgressStore(defaults: defaults).userProgress().completedSessions, 1)
     }
 
     // MARK: Results waiting to be sent
@@ -214,6 +283,22 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(progress.streak, 4)
         XCTAssertEqual(progress.sessionHistory.first?.score, 80, "the latest comes first")
         XCTAssertEqual(progress.performanceByType["word_naming"]?.improvement ?? 0, 30, accuracy: 0.001)
+    }
+
+    /// The totals used to stop at 100 sessions, and the days in a row with them.
+    func testTotalsKeepGrowing() {
+        let store = LocalProgressStore(defaults: defaults)
+        let now = Date()
+        for day in (0..<150).reversed() {
+            for _ in 0..<2 {
+                store.record(sessionName: "A", type: .mixed, score: 100, timeSpent: 10, exercisesCompleted: 8,
+                             now: Calendar.current.date(byAdding: .day, value: -day, to: now) ?? now)
+            }
+        }
+        let progress = store.userProgress(now: now)
+        XCTAssertEqual(progress.completedSessions, 300)
+        XCTAssertEqual(progress.streak, 150)
+        XCTAssertEqual(progress.totalTimeSpent, 3000)
     }
 
     func testAStreakSurvivesUntilTheEndOfTheNextDay() {

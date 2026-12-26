@@ -106,7 +106,7 @@ struct ExercisePromptView: View {
 
             if showsText {
                 HStack(spacing: 12) {
-                    Text(isFinished ? exercise.completedPrompt ?? exercise.prompt : exercise.prompt)
+                    Text(prompt)
                         .textStyle(exercise.isAudioFirst || skill == .reading || skill == .repetition ? .largeTitle : .title2)
                         .fontWeight(.semibold)
                         .foregroundColor(theme.text)
@@ -131,7 +131,7 @@ struct ExercisePromptView: View {
 
     private func listenButton<Content: View>(@ViewBuilder label: () -> Content) -> some View {
         Button {
-            SpeechService.shared.speak(exercise.prompt, languageCode: language)
+            SpeechService.shared.speak(prompt, languageCode: language)
         } label: {
             label()
         }
@@ -139,6 +139,9 @@ struct ExercisePromptView: View {
         .accessibilityLabel(phrases.text(exercise.isAudioFirst ? "listen_again" : "listen"))
         .accessibilityIdentifier("listen")
     }
+
+    /// With the result, the whole sentence.
+    private var prompt: String { isFinished ? exercise.completedPrompt ?? exercise.prompt : exercise.prompt }
 
     private var pictureSize: CGFloat {
         if sizeClass == .regular { return isCompact ? 140 : 200 }

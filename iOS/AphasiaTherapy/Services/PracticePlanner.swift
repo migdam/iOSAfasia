@@ -234,7 +234,13 @@ enum PracticePlanner {
         profile: PracticeProfile,
         avoiding chosen: Set<String>
     ) -> [Exercise] {
-        var queues = skills.map { skill -> [Exercise] in
+        // On days with little room for something new, a fixed order would always leave out
+        // the last skills.
+        let seenCounts = Dictionary(grouping: pool.filter { profile.items[$0.id] != nil }, by: \.skill).mapValues(\.count)
+        let turns = skills.enumerated()
+            .sorted { (seenCounts[$0.element] ?? 0, $0.offset) < (seenCounts[$1.element] ?? 0, $1.offset) }
+            .map(\.element)
+        var queues = turns.map { skill -> [Exercise] in
             let unseen = pool.filter { $0.skill == skill && profile.items[$0.id] == nil }
             let level = profile.level(of: skill, language: language)
             // When a level has run out, prefer an easier exercise to a harder one.
@@ -290,8 +296,9 @@ enum PracticePlanner {
 final class PracticeStore {
     static let shared = PracticeStore()
 
-    private let key = "practice_profile"
+    static let key = "practice_profile"
     private let defaults: UserDefaults
+    private var key: String { ResultsOwner.key(Self.key, in: defaults) }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

@@ -69,12 +69,17 @@ iOS/
   and the settings.
 - Exercises carry their own language. Prompts, cues, the voice and speech recognition follow
   it, even when the interface is in another language.
+- Results belong to the person who is logged in (`ResultsOwner`), so several people can share a
+  device. Whoever logs in first takes over what was practiced without an account.
 
 ### Adding words
 
 Add a picture to `WordBank.pictures` and its texts to every language in `WordBank`. The
 sessions, the choices and the daily practice follow by themselves. `ContentTests` checks each
 word: for instance, that no hint gives the answer away and that no other word passes for it.
+
+Everyday words that are one letter away from the new word and mean something else ("mouse" for
+"house") belong in the look-alikes in the same file, or they will be taken for a slip.
 
 ## 🚀 Getting Started
 

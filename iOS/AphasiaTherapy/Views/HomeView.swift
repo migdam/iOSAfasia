@@ -32,7 +32,8 @@ struct HomeView: View {
                 VStack(spacing: 20) {
                     greeting
                     if let draft { resumeCard(draft) }
-                    if let daily { dailyCard(daily) }
+                    // Starting the daily practice anew would replace the unfinished one.
+                    if let daily, daily.id != draft?.engine.session.id { dailyCard(daily) }
 
                     Button(action: onBrowse) {
                         Label(phrases.text("browse_sessions"), systemImage: "list.bullet.rectangle")
@@ -67,7 +68,7 @@ struct HomeView: View {
     private func reload() async {
         let language = localizationManager.currentLanguage.rawValue
         let profile = PracticeStore.shared.profile
-        draft = SessionDraftStore.shared.load()
+        draft = SessionDraftStore.shared.latest()
         daily = PracticePlanner.dailySession(language: language, profile: profile)
         isDailyDone = profile.isDailyPracticeDone(now: Date())
         await results.load(using: authManager, apiClient)

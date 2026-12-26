@@ -160,6 +160,21 @@ final class PracticePlannerTests: XCTestCase {
         XCTAssertEqual(new.count, PracticePlanner.sessionSize - PracticePlanner.maxReviews)
     }
 
+    /// Someone who misses everything has five words to repeat every day, which leaves
+    /// three new ones. Reading and sentences used to wait for more than two weeks.
+    func testAllSkillsGetTheirTurnEvenWhenMuchIsDue() {
+        var profile = PracticeProfile()
+        var new: [SessionType: Int] = [:]
+        for offset in 0..<5 {
+            for exercise in plan(profile, on: day(offset)).exercises {
+                if profile.items[exercise.id] == nil, let skill = exercise.skill { new[skill, default: 0] += 1 }
+                profile.record(.missed, for: exercise, language: "pl", now: day(offset), calendar: calendar)
+            }
+        }
+        XCTAssertEqual(Set(new.keys), Set(PracticePlanner.skills))
+        XCTAssertLessThanOrEqual((new.values.max() ?? 0) - (new.values.min() ?? 0), 1, "\(new)")
+    }
+
     func testThereIsAlwaysSomethingToPractice() {
         var profile = PracticeProfile()
         for exercise in SampleContent.exercises(language: "pl") {

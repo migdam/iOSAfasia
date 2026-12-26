@@ -62,8 +62,9 @@ struct ExerciseSessionView: View {
     @State private var answer = ""
     @State private var spokenAnswer: SpokenAnswer?
     @State private var isSelfChecking = false
-    /// When the result appeared. One press of Return must not skip it.
-    @State private var resultShownAt = Date.distantPast
+    /// When the buttons at the bottom last changed. With an unsteady hand, one tap can
+    /// become two, and the second would hit whatever has just appeared there.
+    @State private var barChangedAt = Date.distantPast
 
     init(_ active: ActiveSession) {
         _engine = State(initialValue: active.engine)
@@ -95,6 +96,9 @@ struct ExerciseSessionView: View {
             } else {
                 stopwatch.pause()
             }
+            // Nothing is recorded in the background. Someone who went to Settings to allow
+            // the microphone finds the button again afterwards.
+            if phase == .background { recognizer.cancel() }
         }
         .onDisappear {
             SpeechService.shared.stop()
@@ -164,7 +168,10 @@ struct ExerciseSessionView: View {
         }
         // A new exercise starts at the top, with a fresh answer field.
         .id(engine.index)
-        .safeAreaInset(edge: .bottom) { actionBar(hasMoreCues: engine.revealedCueCount < cues.count) }
+        .safeAreaInset(edge: .bottom) {
+            // Once the answer was heard, only the person's own judgement counts.
+            if !isSelfChecking { actionBar(hasMoreCues: engine.revealedCueCount < cues.count) }
+        }
     }
 
     private enum Anchor { case help, answer }
@@ -222,14 +229,14 @@ struct ExerciseSessionView: View {
         let hasAnswer = !answer.trimmingCharacters(in: .whitespaces).isEmpty
         return HStack(spacing: 12) {
             if engine.phase == .feedback {
-                Button(phrases.text(engine.isLastExercise ? "finish_session" : "next"), action: next)
+                Button(phrases.text(engine.isLastExercise ? "finish_session" : "next"), action: once(next))
                     .buttonStyle(.primary)
                     .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("next")
             } else {
                 if hasMoreCues, !recognizer.isActive, !isSelfChecking {
                     // Makes way for "Check" once there is an answer.
-                    Button(action: revealCue) {
+                    Button(action: once(revealCue)) {
                         if hasAnswer {
                             Image(systemName: "lightbulb.fill").textStyle(.title2)
                         } else {
@@ -241,12 +248,12 @@ struct ExerciseSessionView: View {
                     .accessibilityIdentifier("hint")
                 }
                 if hasAnswer {
-                    Button(phrases.text("check_answer")) { submit(answer) }
+                    Button(phrases.text("check_answer"), action: once { submit(answer) })
                         .buttonStyle(.primary)
                         .keyboardShortcut(.defaultAction)
                         .accessibilityIdentifier("check")
                 } else {
-                    Button(phrases.text("skip"), action: skip)
+                    Button(phrases.text("skip"), action: once(skip))
                         .buttonStyle(.secondary)
                         .accessibilityIdentifier("skip")
                 }
@@ -257,6 +264,14 @@ struct ExerciseSessionView: View {
         .readableWidth(720)
         .background(theme.background.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { Divider() }
+    }
+
+    private func once(_ action: @escaping () -> Void) -> () -> Void {
+        {
+            guard Date().timeIntervalSince(barChangedAt) > 0.7 else { return }
+            barChangedAt = Date()
+            action()
+        }
     }
 
     /// In a listening task the text would take away what is being practiced, so it
@@ -315,6 +330,7 @@ struct ExerciseSessionView: View {
         let cuesBefore = engine.revealedCueCount
         let accuracy = engine.submit(text, timeSpent: stopwatch.seconds())
         FeedbackService.shared.answered(accuracy)
+        barChangedAt = Date()
         answer = engine.phase == .feedback ? text : ""
 
         if engine.phase == .feedback {
@@ -352,6 +368,7 @@ struct ExerciseSessionView: View {
     private func startSelfCheck(of exercise: Exercise) {
         hideKeyboard()
         recognizer.cancel()
+        answer = ""
         isSelfChecking = true
         speakAnswer(of: exercise)
     }
@@ -360,6 +377,7 @@ struct ExerciseSessionView: View {
         SpeechService.shared.stop()
         engine.rateOwnAnswer(accuracy, timeSpent: stopwatch.seconds())
         FeedbackService.shared.answered(accuracy)
+        barChangedAt = Date()
         isSelfChecking = false
         finishExercise(accuracy, isAnswerKnown: true)
     }
@@ -377,7 +395,6 @@ struct ExerciseSessionView: View {
     }
 
     private func finishExercise(_ accuracy: AnswerAccuracy, isAnswerKnown: Bool = false) {
-        resultShownAt = Date()
         recordExercise()
         let result = phrases.text(accuracy.localizationKey)
         guard accuracy != .correct, !isAnswerKnown, let exercise = engine.exercise,
@@ -403,7 +420,6 @@ struct ExerciseSessionView: View {
     // MARK: - Moving on
 
     private func next() {
-        guard Date().timeIntervalSince(resultShownAt) > 0.4 else { return }
         SpeechService.shared.stop()
         engine.advance()
         startExercise()
@@ -419,7 +435,7 @@ struct ExerciseSessionView: View {
     }
 
     private func leave() {
-        if settings.preferences.autoSave || engine.responses.isEmpty {
+        if settings.preferences.autoSave || engine.responses.isEmpty || isRecorded {
             close()
         } else {
             isAskingToLeave = true
@@ -438,7 +454,10 @@ struct ExerciseSessionView: View {
         if exercise.skill != nil {
             PracticeStore.shared.record(response.outcome, for: exercise, language: session.language)
         }
-        if settings.preferences.autoSave {
+        if engine.isComplete {
+            // Not only after "Finish": the person may well stop at the last result.
+            recordSession()
+        } else if settings.preferences.autoSave {
             SessionDraftStore.shared.save(engine)
         }
     }
@@ -446,7 +465,7 @@ struct ExerciseSessionView: View {
     private func recordSession() {
         guard !isRecorded, !engine.responses.isEmpty else { return }
         isRecorded = true
-        SessionDraftStore.shared.clear()
+        SessionDraftStore.shared.remove(sessionId: session.id)
         if session.id == PracticePlanner.dailySessionId(language: session.language) {
             PracticeStore.shared.markDailyPracticeDone()
         }

@@ -42,14 +42,18 @@ final class PracticeFlowTests: XCTestCase {
         expectResult("Dobrze!")
         XCTAssertTrue(app.staticTexts["kot"].exists, "the word belongs with the picture")
         capture("5 Right")
-        button("next").tap()
 
-        XCTAssertTrue(app.staticTexts["Pytanie 2 z 6"].waitForExistence(timeout: 5))
-        for _ in 2...6 { button("skip").tap() }
+        // One tap can become two, and "Skip" appears right where "Next" was.
+        waitUntilTapsCount()
+        button("next").coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).doubleTap()
+        waitUntilTapsCount()
+        XCTAssertTrue(app.staticTexts["Pytanie 2 z 6"].exists, "the second tap must not skip a question")
+
+        skip(2...6, of: 6)
         XCTAssertTrue(text("session-complete").waitForExistence(timeout: 5))
         capture("6 Session complete")
 
-        button("done").tap()
+        press("done")
         openTab("Postępy")
         XCTAssertTrue(app.staticTexts["Wyniki w czasie"].waitForExistence(timeout: 5))
         capture("7 Progress")
@@ -100,12 +104,12 @@ final class PracticeFlowTests: XCTestCase {
         let options = (0..<4).map { button("option-\($0)") }
         let wrong = options.first { $0.label != "kot" }!
         reach(wrong).tap()
-        button("check").tap()
+        press("check")
         XCTAssertTrue(text("retry").waitForExistence(timeout: 5))
         XCTAssertFalse(wrong.isEnabled, "a wrong picture is ruled out")
 
         reach(options.first { $0.label == "kot" }!).tap()
-        button("check").tap()
+        press("check")
         expectResult("Dobrze!")
         XCTAssertEqual(text("prompt").label, "kot")
         capture("Listening result")
@@ -117,8 +121,7 @@ final class PracticeFlowTests: XCTestCase {
         reach(button("start-daily")).tap()
         XCTAssertTrue(app.staticTexts["Pytanie 1 z 8"].waitForExistence(timeout: 5))
         capture("Daily practice")
-        button("skip").tap()
-        button("skip").tap()
+        skip(1...2, of: 8)
         XCTAssertTrue(app.staticTexts["Pytanie 3 z 8"].waitForExistence(timeout: 5))
         button("leave").tap()
         XCTAssertTrue(button("resume").waitForExistence(timeout: 5))
@@ -130,6 +133,35 @@ final class PracticeFlowTests: XCTestCase {
         capture("Continue where you stopped")
         button("resume").tap()
         XCTAssertTrue(app.staticTexts["Pytanie 3 z 8"].waitForExistence(timeout: 5))
+    }
+
+    func testStoppingAtTheLastResultLosesNothing() {
+        launch()
+        enterWithoutAccount()
+        open(session: "pl-naming-beginner-1")
+
+        // Someone starts to type and then prefers to check themselves.
+        let field = reach(app.textFields["answer-field"])
+        field.tap()
+        field.typeText("ko")
+        reach(button("self-check")).tap()
+        XCTAssertTrue(button("self_check_yes").waitForExistence(timeout: 5))
+        XCTAssertFalse(button("check").exists, "what was typed before is not an answer")
+        XCTAssertFalse(button("skip").exists)
+        capture("Checking yourself after typing")
+        reach(button("self_check_yes")).tap()
+        expectResult("Dobrze!")
+        press("next")
+
+        skip(2...5, of: 6)
+        XCTAssertTrue(app.staticTexts["Pytanie 6 z 6"].waitForExistence(timeout: 5))
+        type("slonce")
+        expectResult("Dobrze!")
+        button("leave").tap()
+        openTab("Start")
+        XCTAssertTrue(app.staticTexts["Ostatnie sesje"].waitForExistence(timeout: 10), "the session counts")
+        XCTAssertFalse(button("resume").exists, "nothing is left to do")
+        capture("Home after a session")
     }
 
     // MARK: - Finding an exercise
@@ -335,7 +367,24 @@ final class PracticeFlowTests: XCTestCase {
         XCTAssertEqual(field.value as? String, answer, "every letter typed must arrive")
         XCTAssertTrue(button("check").waitForExistence(timeout: 5))
         settle(button("check"))
-        button("check").tap()
+        press("check")
+    }
+
+    /// Taps a button at the bottom of an exercise.
+    private func press(_ identifier: String) {
+        XCTAssertTrue(button(identifier).waitForExistence(timeout: 10))
+        waitUntilTapsCount()
+        button(identifier).tap()
+    }
+
+    /// For a moment after they change, the buttons at the bottom ignore taps.
+    private func waitUntilTapsCount() { Thread.sleep(forTimeInterval: 0.8) }
+
+    private func skip(_ questions: ClosedRange<Int>, of total: Int) {
+        for question in questions {
+            XCTAssertTrue(app.staticTexts["Pytanie \(question) z \(total)"].waitForExistence(timeout: 5))
+            press("skip")
+        }
     }
 
     private func expectResult(_ expected: String) {

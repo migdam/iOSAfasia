@@ -41,7 +41,16 @@ enum AnswerEvaluator {
         if exercise.isChoice {
             return isSameOption(userAnswer, target) ? .correct : .incorrect
         }
-        return evaluate(userAnswer, against: target, alsoAccepting: exercise.acceptedAnswers ?? [], language: language)
+        let answer = exercise.prompt.contains("___") ? droppingPrompt(exercise.prompt, from: userAnswer) : userAnswer
+        return evaluate(answer, against: target, alsoAccepting: exercise.acceptedAnswers ?? [], language: language)
+    }
+
+    /// Many people say the whole sentence, not only the missing word: "night" is what
+    /// remains of "day and night".
+    private static func droppingPrompt(_ prompt: String, from answer: String) -> String {
+        let given = Set(words(normalize(prompt)))
+        let rest = words(normalize(answer)).drop { given.contains($0) }
+        return rest.isEmpty ? answer : rest.joined(separator: " ")
     }
 
     /// Scores several readings of the same spoken answer and keeps the best one.
@@ -77,6 +86,9 @@ enum AnswerEvaluator {
         let others = otherAnswers.map { compare(user, normalize($0), language) }
         if let best = others.max(), best > main { return best }
         if main.isCredited { return main }
+        if language == "pl", let byEar = spelledByEar(correctAnswer), compare(user, byEar, language).isCredited {
+            return .approximate
+        }
 
         // Part of a phrase only counts for the answer that was asked for. For an
         // alternative such as "yellow cheese", "yellow" alone names something else.
@@ -95,26 +107,38 @@ enum AnswerEvaluator {
         guard !target.isEmpty else { return .incorrect }
         if user == target { return .correct }
 
-        let userWords = words(user)
-        let targetWords = words(target)
+        // "it's a cake" and "to jest kot" name the thing just as well. Speech
+        // recognition may write "tooth brush".
+        let said = droppingCarrierWords(words(user))
+        if said.joined() == words(target).joined() { return .correct }
+        guard !target.contains(" ") else { return isNearMiss(user, target) ? .approximate : .incorrect }
 
-        // "it's a cake" and "to jest kot" name the thing just as well.
-        let withoutCarrier = droppingCarrierWords(userWords)
-        if withoutCarrier == targetWords { return .correct }
-
-        if targetWords.count == 1 {
-            // Self-correction or extra words: "dog… no, cat".
-            if userWords.contains(target) { return .approximate }
-            // "horse" is not a slip of "house": it is another word altogether.
-            if withoutCarrier.count == 1, WordBank.vocabulary(language: language).contains(withoutCarrier[0]) {
-                return .incorrect
-            }
-            if withoutCarrier.count == 1 {
-                if isNearMiss(withoutCarrier[0], target) { return .approximate }
-                if isInflected(withoutCarrier[0], of: target, language) { return .approximate }
-            }
+        let otherThings = WordBank.vocabulary(language: language)
+        if said.contains(target) {
+            // "A black cat" is a cat, "cat food" is not; Polish has the adjective on
+            // either side. After "dog… no, cat" the word was found, but not at once.
+            let isNamed = said.last == target || language == "pl"
+            let isDirect = !said.contains { $0 != target && (otherThings.contains($0) || negations.contains($0)) }
+            return isNamed && isDirect ? .correct : .approximate
         }
-        return isNearMiss(user, target) ? .approximate : .incorrect
+        // "horse" is not a slip of "house": it is another word altogether.
+        func isOtherThing(_ word: String) -> Bool {
+            otherThings.contains(word) || otherThings.contains { isInflected(word, of: $0, language) }
+        }
+        if said.contains(where: {
+            isInflected($0, of: target, language) || (isNearMiss($0, target) && !isOtherThing($0))
+        }) { return .approximate }
+        return said.count > 1 && isNearMiss(said.joined(), target) ? .approximate : .incorrect
+    }
+
+    private static let negations: Set<String> = ["no", "not", "nie"]
+
+    /// "pociong" is what "pociąg" sounds like, and a common way to misspell it. Nil for
+    /// a word without such a letter.
+    private static func spelledByEar(_ polish: String) -> String? {
+        let word = polish.lowercased()
+        let byEar = word.replacingOccurrences(of: "ą", with: "on").replacingOccurrences(of: "ę", with: "en")
+        return byEar == word ? nil : normalize(byEar)
     }
 
     /// Whether an attempt at a phrase carries at least half of it, measured in
@@ -128,16 +152,23 @@ enum AnswerEvaluator {
         return matched.joined().count * 2 >= phraseWords.joined().count
     }
 
-    /// "cats" for "cat", "kota" for "kot". Longer words are covered by the general
-    /// tolerance; short ones have none, so their endings are listed.
+    /// Another form of the same word: "cats" for "cat", "kota" for "kot", and
+    /// "okularów" for "okulary", where the last vowel makes room for the ending.
     private static func isInflected(_ answer: String, of target: String, _ language: String) -> Bool {
-        guard target.count <= 3, answer.count > target.count, answer.hasPrefix(target) else { return false }
-        return inflections[language, default: []].contains(String(answer.dropFirst(target.count)))
+        guard let endings = inflections[language] else { return false }
+        func isForm(of stem: Substring, with endings: Set<String>) -> Bool {
+            answer.hasPrefix(stem) && endings.contains(String(answer.dropFirst(stem.count)))
+        }
+        if isForm(of: target[...], with: endings.any) { return true }
+        // In a short word, a longer ending may well be another word ("ser", "seria").
+        guard target.count > 3, let last = target.last else { return false }
+        return isForm(of: target[...], with: endings.long)
+            || "aeiouy".contains(last) && isForm(of: target.dropLast(), with: endings.any.union(endings.long))
     }
 
-    private static let inflections: [String: Set<String>] = [
-        "en": ["s", "es"],
-        "pl": ["a", "u", "y", "i", "e", "em", "om", "ow", "ek"]
+    private static let inflections: [String: (any: Set<String>, long: Set<String>)] = [
+        "en": (["s", "es"], ["ies"]),
+        "pl": (["a", "u", "y", "i", "e", "em", "om", "ow", "ek", "ami", "ach"], ["ia", "iu", "ie", "iem", "iom", "iami", "iach"])
     ]
 
     /// A small slip relative to the length of the word.
@@ -148,11 +179,9 @@ enum AnswerEvaluator {
         return allowed > 0 && editDistance(answer, target) <= allowed
     }
 
-    /// A quarter of the letters, but none for words of up to three letters: there,
-    /// one changed letter makes another word ("cat" and "hat", "kot" and "kos").
-    static func allowedEdits(forLength length: Int) -> Int {
-        length <= 3 ? 0 : max(1, Int((Double(length) * 0.25).rounded()))
-    }
+    /// One letter in four, but none for words of up to three letters: there, one changed
+    /// letter makes another word ("cat" and "hat", "kot" and "kos").
+    static func allowedEdits(forLength length: Int) -> Int { length / 4 }
 
     /// Words that often lead up to the answer without being part of it.
     private static let carrierWords: Set<String> = [

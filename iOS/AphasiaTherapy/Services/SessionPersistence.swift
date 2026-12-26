@@ -10,42 +10,77 @@
 
 import Foundation
 
-// MARK: - Unfinished session
+// MARK: - On a shared device
+
+/// Whose results are kept and shown. Several people may use one device, each with an
+/// account of their own.
+enum ResultsOwner {
+    private static let ownerKey = "results_owner"
+    private static let personal = [PracticeStore.key, LocalProgressStore.key, SessionDraftStore.key]
+
+    /// Where the results of the current person are kept.
+    static func key(_ name: String, in defaults: UserDefaults) -> String {
+        defaults.string(forKey: ownerKey).map { "\(name).\($0)" } ?? name
+    }
+
+    /// To be called when someone logs in or out. Whoever logs in for the first time takes
+    /// over what was practiced without an account; for most people, that was themselves.
+    static func change(to userId: String?, in defaults: UserDefaults = .standard) {
+        defaults.set(userId, forKey: ownerKey)
+        guard userId != nil, personal.allSatisfy({ defaults.object(forKey: key($0, in: defaults)) == nil }) else { return }
+        for name in personal {
+            defaults.set(defaults.object(forKey: name), forKey: key(name, in: defaults))
+            defaults.removeObject(forKey: name)
+        }
+    }
+}
+
+// MARK: - Unfinished sessions
 
 struct SessionDraft: Codable, Equatable {
     let engine: SessionEngine
     let savedAt: Date
 }
 
-/// Keeps the latest unfinished session.
+/// Keeps unfinished sessions. Trying another exercise in between must not cost the one
+/// that was started before.
 final class SessionDraftStore {
     static let shared = SessionDraftStore()
 
     /// After a week, starting afresh makes more sense than continuing.
     static let maxAge: TimeInterval = 7 * 24 * 60 * 60
+    static let maxEntries = 10
 
-    private let key = "session_draft"
+    static let key = "session_drafts"
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
     }
 
-    /// Saves a session that has been started and not finished; removes it otherwise.
+    /// Saves a session that has been started, in place of an earlier state of it. One
+    /// that is complete needs no saving any more.
     func save(_ engine: SessionEngine, now: Date = Date()) {
-        guard engine.phase != .finished else { clear(); return }
         guard !engine.responses.isEmpty else { return }
-        defaults.setCodable(SessionDraft(engine: engine, savedAt: now), forKey: key)
+        let others = drafts(now: now).filter { $0.engine.session.id != engine.session.id }
+        let unfinished = engine.isComplete ? [] : [SessionDraft(engine: engine, savedAt: now)]
+        store(unfinished + others.prefix(Self.maxEntries - unfinished.count))
     }
 
-    func load(now: Date = Date()) -> SessionDraft? {
-        guard let draft: SessionDraft = defaults.codable(forKey: key) else { return nil }
-        guard now.timeIntervalSince(draft.savedAt) < Self.maxAge else { clear(); return nil }
-        return draft
+    /// The session that was left last.
+    func latest(now: Date = Date()) -> SessionDraft? { drafts(now: now).first }
+
+    func remove(sessionId: String, now: Date = Date()) {
+        store(drafts(now: now).filter { $0.engine.session.id != sessionId })
     }
 
-    func clear() {
-        defaults.removeObject(forKey: key)
+    private func drafts(now: Date) -> [SessionDraft] {
+        let all: [SessionDraft] = defaults.codable(forKey: ResultsOwner.key(Self.key, in: defaults)) ?? []
+        return all.filter { now.timeIntervalSince($0.savedAt) < Self.maxAge }
+    }
+
+    private func store(_ drafts: [SessionDraft]) {
+        defaults.setCodable(drafts, forKey: ResultsOwner.key(Self.key, in: defaults))
     }
 }
 

@@ -34,8 +34,7 @@ struct AnswerChoicesView: View {
                             if let picture, !picture.isEmpty {
                                 EmojiPicture(emoji: picture, size: sizeClass == .regular ? 100 : 72)
                             }
-                            // Before the answer, the word would turn this into matching letters.
-                            if isFinished || (picture ?? "").isEmpty {
+                            if showsWord(options[index]) || (picture ?? "").isEmpty {
                                 Text(options[index]).textStyle(.headline)
                             }
                         }
@@ -68,6 +67,12 @@ struct AnswerChoicesView: View {
                 }
             }
         }
+    }
+
+    /// Before the answer, words would turn this into matching letters. After it, those of
+    /// the other pictures would give away what is to be named later on.
+    private func showsWord(_ option: String) -> Bool {
+        isFinished && [.right, .wrong].contains(state(of: option))
     }
 
     private func choice<Content: View>(at index: Int, @ViewBuilder content: () -> Content) -> some View {
@@ -223,7 +228,10 @@ struct ProducedAnswerView: View {
     }
 
     private var canSpeak: Bool {
-        recognizer.state != .notAllowed && recognizer.state != .unavailable
+        switch recognizer.state {
+        case .notAllowed, .unavailable: return false
+        case .idle, .starting, .listening: return true
+        }
     }
 
     /// Not "Speak now": the microphone is not on yet, and the first sounds would be lost.
@@ -263,12 +271,12 @@ struct ProducedAnswerView: View {
     @ViewBuilder
     private var voiceNote: some View {
         switch recognizer.state {
-        case .notAllowed:
-            note("microphone_off")
-            Button(phrases.text("open_settings"), action: SystemSettings.openMicrophone)
+        case .notAllowed(let permission):
+            note(permission == .microphone ? "microphone_off" : "speech_recognition_off")
+            Button(phrases.text("open_settings")) { SystemSettings.open(permission) }
                 .buttonStyle(.secondary)
         case .unavailable:
-            note(allowsTyping ? "voice_unavailable" : "voice_unavailable_repeat")
+            note("voice_unavailable")
         default:
             switch spokenAnswer {
             case .heard(let text): line(phrases.fill("heard", ["text": text]))
@@ -278,8 +286,9 @@ struct ProducedAnswerView: View {
         }
     }
 
+    /// Why speaking is not possible, and what is.
     private func note(_ key: String) -> some View {
-        line(phrases.text(key))
+        line(phrases.text(key) + " " + phrases.text(allowsTyping ? "type_or_self_check" : "only_self_check"))
     }
 
     private func line(_ text: String) -> some View {
@@ -358,9 +367,10 @@ struct SelfCheckView: View {
 
 enum SystemSettings {
     @MainActor
-    static func openMicrophone() {
+    static func open(_ permission: SpeechRecognitionService.Permission) {
         #if targetEnvironment(macCatalyst)
-        open("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+        let list = permission == .microphone ? "Privacy_Microphone" : "Privacy_SpeechRecognition"
+        open("x-apple.systempreferences:com.apple.preference.security?\(list)")
         #else
         open(UIApplication.openSettingsURLString)
         #endif

@@ -12,6 +12,7 @@
 //
 
 import AVFoundation
+import Combine
 import Foundation
 import Speech
 
@@ -21,11 +22,13 @@ final class SpeechRecognitionService: ObservableObject {
         case idle
         case starting
         case listening
-        /// The person did not allow the microphone or speech recognition.
-        case notAllowed
+        /// The person did not allow it. The system asks for both one after the other.
+        case notAllowed(Permission)
         /// No recognition for this language, no connection, or no microphone.
         case unavailable
     }
+
+    enum Permission: Equatable { case speechRecognition, microphone }
 
     @Published private(set) var state: State = .idle
     /// What has been heard so far.
@@ -46,6 +49,14 @@ final class SpeechRecognitionService: ObservableObject {
     private var starting: Task<Void, Never>?
     private var timer: Task<Void, Never>?
     private var settling: Task<Void, Never>?
+    private var readingAloud: AnyCancellable?
+
+    init() {
+        // The microphone would hear the app itself and might take that for the answer.
+        readingAloud = SpeechService.shared.$isSpeaking.sink { [weak self] isSpeaking in
+            if isSpeaking, let self, self.isActive { self.cancel() }
+        }
+    }
 
     var isActive: Bool { state == .starting || state == .listening }
 
@@ -78,9 +89,9 @@ final class SpeechRecognitionService: ObservableObject {
 
         // Each step can take a while, and the person may move on in the meantime.
         starting = Task {
-            let isAllowed = await SpeechPermission.request()
+            let refused = await Permission.requestAll()
             guard !Task.isCancelled else { return }
-            guard isAllowed else { return stop(as: .notAllowed) }
+            if let refused { return stop(as: .notAllowed(refused)) }
 
             let isOnDevice = await Self.worksOnDevice(for: language)
             guard !Task.isCancelled else { return }
@@ -210,15 +221,17 @@ final class SpeechRecognitionService: ObservableObject {
 
 // MARK: - Permission
 
-private enum SpeechPermission {
-    static func request() async -> Bool {
+private extension SpeechRecognitionService.Permission {
+    /// Asks for what has not been decided yet. Returns the first one that is refused.
+    static func requestAll() async -> Self? {
         let speech = await withCheckedContinuation { continuation in
             SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0 == .authorized) }
         }
-        guard speech else { return false }
-        return await withCheckedContinuation { continuation in
+        guard speech else { return .speechRecognition }
+        let microphone = await withCheckedContinuation { continuation in
             AVAudioSession.sharedInstance().requestRecordPermission { continuation.resume(returning: $0) }
         }
+        return microphone ? nil : .microphone
     }
 }
 

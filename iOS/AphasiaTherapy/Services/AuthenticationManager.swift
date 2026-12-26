@@ -36,9 +36,12 @@ class AuthenticationManager: ObservableObject {
     func checkAuthenticationStatus() {
         if let token = keychainService.getToken(),
            let userData = keychainService.getUserData() {
+            ResultsOwner.change(to: userData.id)
             self.authToken = token
             self.currentUser = userData
             self.isAuthenticated = true
+        } else {
+            ResultsOwner.change(to: nil)
         }
     }
 
@@ -55,6 +58,7 @@ class AuthenticationManager: ObservableObject {
             // Save to keychain
             keychainService.saveToken(response.accessToken)
             keychainService.saveUserData(response.user)
+            ResultsOwner.change(to: response.user.id)
 
             // Update state
             self.authToken = response.accessToken
@@ -85,6 +89,7 @@ class AuthenticationManager: ObservableObject {
             // Save to keychain
             keychainService.saveToken(response.accessToken)
             keychainService.saveUserData(response.user)
+            ResultsOwner.change(to: response.user.id)
 
             // Update state
             self.authToken = response.accessToken
@@ -102,6 +107,7 @@ class AuthenticationManager: ObservableObject {
     @MainActor
     func logout() {
         keychainService.clearAll()
+        ResultsOwner.change(to: nil)
         authToken = nil
         currentUser = nil
         isAuthenticated = false

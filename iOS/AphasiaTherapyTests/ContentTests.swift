@@ -188,6 +188,19 @@ final class ContentTests: XCTestCase {
         }
     }
 
+    /// Found by scoring the most frequent words of both languages.
+    func testWordsThatOnlyLookLikeAnAnswerAreNotCredited() {
+        for language in languages {
+            let produced = SampleContent.exercises(language: language).filter { !$0.isChoice && $0.skill != .repetition }
+            for word in WordBank.lookalikes(language: language) {
+                for exercise in produced {
+                    XCTAssertEqual(AnswerEvaluator.evaluate(word, for: exercise, language: language), .incorrect,
+                                   "\"\(word)\" for \(exercise.id)")
+                }
+            }
+        }
+    }
+
     func testSyllablesOfThePhrases() {
         let expected: [String: [Int]] = [
             "en": [1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, /**/ 1, 1, 2, 1, 2, 1, 3, 4, 3, 4, 3, 4, 8, 6, 5, 6, 5, 7],

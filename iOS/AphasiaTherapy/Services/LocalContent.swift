@@ -225,8 +225,12 @@ struct SeededGenerator: RandomNumberGenerator {
 final class LocalProgressStore {
     static let shared = LocalProgressStore()
 
-    private let key = "local_progress_history"
+    /// Years of daily practice. The totals and the days in a row are counted from these.
+    static let maxEntries = 2000
+
+    static let key = "local_progress_history"
     private let defaults: UserDefaults
+    private var key: String { ResultsOwner.key(Self.key, in: defaults) }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -251,8 +255,7 @@ final class LocalProgressStore {
             sessionType: type.rawValue
         )
         history.insert(entry, at: 0)
-        if history.count > 100 { history = Array(history.prefix(100)) }
-        defaults.setCodable(history, forKey: key)
+        defaults.setCodable(Array(history.prefix(Self.maxEntries)), forKey: key)
     }
 
     func loadHistory() -> [SessionHistory] {

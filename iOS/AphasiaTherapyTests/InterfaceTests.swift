@@ -81,6 +81,7 @@ final class InterfaceTests: XCTestCase {
         XCTAssertEqual(Language.preferred(from: ["nb-NO"]), .norwegian)
         XCTAssertEqual(Language.preferred(from: ["xx", "de_DE"]), .german)
         XCTAssertEqual(Language.preferred(from: []), .english)
+        XCTAssertEqual(Language.preferred(from: ["uk-UA", "pl-PL", "en-US"]), .polish, "it has exercises")
     }
 
     // MARK: Colors

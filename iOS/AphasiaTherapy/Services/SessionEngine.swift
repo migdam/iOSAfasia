@@ -98,6 +98,9 @@ struct SessionEngine: Codable, Equatable {
 
     var isLastExercise: Bool { index == session.exercises.count - 1 }
 
+    /// Whether every exercise has a result, although the last one may still be shown.
+    var isComplete: Bool { responses.count == session.exercises.count }
+
     /// Whether the latest attempt was wrong and another one is possible.
     var isRetrying: Bool { phase == .answering && lastAccuracy == .incorrect }
 

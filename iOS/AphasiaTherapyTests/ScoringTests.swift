@@ -60,6 +60,7 @@ final class ScoringTests: XCTestCase {
         check("cats", for: "cat", is: .approximate)
         check("kota", for: "kot", in: "pl", is: .approximate)
         check("kotem", for: "kot", in: "pl", is: .approximate)
+        check("seria", for: "ser", in: "pl", is: .incorrect)
         check("care", for: "car", is: .incorrect)
         check("card", for: "car", is: .incorrect)
     }
@@ -80,6 +81,24 @@ final class ScoringTests: XCTestCase {
         check("jajko", for: "jabłko", in: "pl", is: .incorrect)
         check("hause", for: "house", is: .approximate)
         check("jabko", for: "jabłko", in: "pl", is: .approximate)
+        check("mouse", for: "house", is: .incorrect)
+        check("trains", for: "shoe", accepted: ["trainers"], is: .incorrect)
+        check("mother", for: "dad", accepted: ["father"], is: .incorrect)
+        check("baran", for: "banan", in: "pl", is: .incorrect)
+        check("słoń", for: "słońce", in: "pl", is: .incorrect)
+    }
+
+    func testOneLetterInFourMayDiffer() {
+        check("water", for: "father", is: .incorrect)
+        check("kubka", for: "kurtka", in: "pl", is: .incorrect)
+        check("kurtga", for: "kurtka", in: "pl", is: .approximate)
+        check("sissors", for: "scissors", is: .approximate)
+    }
+
+    func testSpellingAWordByEarIsAlmostRight() {
+        check("pociong", for: "pociąg", in: "pl", is: .approximate)
+        check("łyżkom", for: "łyżką", in: "pl", is: .approximate)
+        check("kszesło", for: "krzesło", in: "pl", is: .approximate)
     }
 
     func testAccentsCapitalsAndPunctuationDoNotMatter() {
@@ -97,6 +116,49 @@ final class ScoringTests: XCTestCase {
     func testSelfCorrectionIsCredited() {
         check("dog no cat", for: "cat", is: .approximate)
         check("pies, nie, kot", for: "kot", in: "pl", is: .approximate)
+        check("not a cat", for: "cat", is: .approximate)
+    }
+
+    /// "Almost" would bring the word back every day, although nothing was wrong.
+    func testMoreThanTheWordIsStillTheWord() {
+        check("cat, cat", for: "cat", is: .correct)
+        check("a black cat", for: "cat", is: .correct)
+        check("my reading glasses", for: "glasses", is: .correct)
+        check("tooth brush", for: "toothbrush", is: .correct)
+        check("czarny kot", for: "kot", in: "pl", is: .correct)
+        check("kot czarny", for: "kot", in: "pl", is: .correct)
+        check("cat food", for: "cat", is: .approximate)
+    }
+
+    func testAnotherFormOfALongerWordIsAlmostRight() {
+        check("strawberries", for: "strawberry", is: .approximate)
+        check("houses", for: "house", is: .approximate)
+        for (form, word) in [("okularów", "okulary"), ("parasolem", "parasol"), ("jabłkiem", "jabłko"),
+                             ("kluczami", "klucz"), ("krzesłach", "krzesło"), ("rowerem", "rower")] {
+            check(form, for: word, in: "pl", is: .approximate)
+        }
+    }
+
+    func testAnotherFormOfTheWordIsAlmostRightInCompanyToo() {
+        check("my keys", for: "key", is: .approximate)
+        check("two apples", for: "apple", is: .approximate)
+        check("plaster sera", for: "ser", in: "pl", is: .approximate)
+        check("mam kota", for: "kot", in: "pl", is: .approximate)
+        check("my horse", for: "house", is: .incorrect)
+    }
+
+    /// Many people say the whole sentence, not only what is missing.
+    func testTheWholeSentenceIsAsGoodAsTheMissingWord() throws {
+        for language in ["en", "pl"] {
+            let exercises = SampleContent.exercises(language: language).filter { $0.skill == .sentenceCompletion }
+            XCTAssertFalse(exercises.isEmpty)
+            for exercise in exercises {
+                let sentence = try XCTUnwrap(exercise.completedPrompt)
+                XCTAssertEqual(AnswerEvaluator.evaluate(sentence, for: exercise, language: language), .correct, sentence)
+                let given = exercise.prompt.replacingOccurrences(of: "___", with: "")
+                XCTAssertEqual(AnswerEvaluator.evaluate(given, for: exercise, language: language), .incorrect, given)
+            }
+        }
     }
 
     func testSynonymsAreCorrect() {

@@ -63,8 +63,9 @@ enum WordBank {
         language == "pl" ? polishRepetitions : englishRepetitions
     }
 
-    /// Every single word that names something here, in normalized form. An answer
-    /// found here that is not the right one is a different word, not a misspelling.
+    /// Every single word that names something here, and those that only look like one,
+    /// in normalized form. An answer found here that is not the right one is a
+    /// different word, not a misspelling.
     static func vocabulary(language: String) -> Set<String> {
         language == "pl" ? polishVocabulary : englishVocabulary
     }
@@ -75,8 +76,29 @@ enum WordBank {
     private static func makeVocabulary(language: String) -> Set<String> {
         let names = words(language: language).flatMap { [$0.text] + $0.accepted }
             + completions(language: language).flatMap { [$0.answer] + $0.accepted }
-        return Set(names.map(AnswerEvaluator.normalize).filter { !$0.contains(" ") })
+        return Set((names + lookalikes(language: language)).map(AnswerEvaluator.normalize).filter { !$0.contains(" ") })
     }
+
+    /// Everyday words that are a letter or two away from an answer and mean something
+    /// else: without them, "mouse" would nearly be a "house". Found by scoring the most
+    /// frequent words of each language. Left out are other forms of an answer ("domu")
+    /// and what is more likely to be a slip ("tree" for "three").
+    static func lookalikes(language: String) -> [String] {
+        (language == "pl" ? polishLookalikes : englishLookalikes).split(separator: " ").map(String.init)
+    }
+
+    private static let englishLookalikes = """
+        bead bite boat boot brain breed bush cafe cage cake cane cape cash cave chain choir coal coast \
+        cork cost couch crush demon dish dome drain eight feather fight fist fleet food fool form fort \
+        goat grades grain graves hair heat hike hole knight leaf light load loan meat mile mill mitten \
+        mouse packet parrot pike pond poppy pork racket rain right root scar sea seal shop shore shot \
+        show silk snake speaker stair start sweat threat trail trailer vase wish work
+        """
+    private static let polishLookalikes = """
+        baran chlew czapla data dołek fotka gniazda kartka kartkę klacz kocyk komik korka kostka kółka \
+        kurka lata lato luty łóżka łóżkiem łyżwa mata młotkiem motel motyw nora nosa nosem nota piasek piec \
+        pierś pieśń pięć pięść pis pożyczka pożyczki rogi rowek stoły story szopy tama wieprz wieś
+        """
 
     // MARK: - Pictures
 
@@ -135,7 +157,7 @@ enum WordBank {
         "egg": ("egg", [], "It is food.", "A hen lays it. It has a shell."),
         "milk": ("milk", ["glass of milk"], "It is a drink.", "It is white and comes from a cow."),
         "key": ("key", [], "It is small and made of metal.", "You open a door with it."),
-        "shoe": ("shoe", ["sneaker", "trainer", "running shoe"], "You wear it.", "It goes on your foot, over a sock."),
+        "shoe": ("shoe", ["shoes", "sneaker", "sneakers", "trainer", "trainers"], "You wear it.", "It goes on your foot, over a sock."),
         "house": ("house", ["home"], "It is a building.", "A family lives in it."),
         "sun": ("sun", ["sunshine"], "You see it in the sky.", "It shines by day and keeps us warm."),
 
@@ -191,7 +213,7 @@ enum WordBank {
         PracticePhrase(key: "feet", level: .intermediate, prompt: "We wear shoes on our ___.", answer: "feet",
                        accepted: ["foot"], hints: ["They are a part of the body.", "They have toes and heels."]),
         PracticePhrase(key: "coat", level: .intermediate, prompt: "When it is cold, I put on a warm ___.", answer: "coat",
-                       accepted: ["jacket", "sweater", "hat", "scarf"], hints: ["You wear it.", "It has sleeves and buttons."])
+                       accepted: ["jacket", "sweater", "jumper", "hat", "scarf"], hints: ["You wear it.", "It has sleeves and buttons."])
     ]
 
     private static let englishRepetitions: [PracticePhrase] = [
@@ -220,18 +242,18 @@ enum WordBank {
     // MARK: - Polish
 
     private static let polishWords: [String: WordText] = [
-        "cat": ("kot", ["kotek", "kotka", "kocur"], "To zwierzę domowe.", "Mruczy i łapie myszy."),
+        "cat": ("kot", ["kotek", "kotka", "kocur", "kicia"], "To zwierzę domowe.", "Mruczy i łapie myszy."),
         "dog": ("pies", ["piesek", "szczeniak"], "To zwierzę domowe.", "Szczeka i lubi spacery."),
         "fish": ("ryba", ["rybka"], "To zwierzę.", "Pływa i żyje w wodzie."),
         "horse": ("koń", ["konik", "kucyk"], "To zwierzę z gospodarstwa.", "Można na nim jeździć w siodle."),
-        "bread": ("chleb", ["chlebek", "bochenek", "bochenek chleba"], "To jedzenie.", "Kroi się go na kromki i smaruje masłem."),
-        "cheese": ("ser", ["serek", "żółty ser"], "To jedzenie.", "Jest żółty i czasem ma dziury."),
+        "bread": ("chleb", ["chlebek", "bochenek", "bochenek chleba", "kromka chleba"], "To jedzenie.", "Kroi się go na kromki i smaruje masłem."),
+        "cheese": ("ser", ["serek", "żółty ser", "kawałek sera"], "To jedzenie.", "Jest żółty i czasem ma dziury."),
         "egg": ("jajko", ["jajo"], "To jedzenie.", "Znosi je kura. Ma skorupkę."),
-        "milk": ("mleko", ["szklanka mleka"], "To napój.", "Jest białe i daje je krowa."),
+        "milk": ("mleko", ["szklanka mleka", "kubek mleka"], "To napój.", "Jest białe i daje je krowa."),
         "key": ("klucz", ["kluczyk"], "To mały przedmiot z metalu.", "Otwiera się nim drzwi."),
-        "shoe": ("but", ["bucik", "adidas", "trampek"], "To się nosi.", "Zakłada się go na stopę."),
+        "shoe": ("but", ["buty", "para butów", "bucik", "adidas", "adidasy", "trampek", "trampki"], "To się nosi.", "Zakłada się go na stopę."),
         "house": ("dom", ["domek"], "To budynek.", "Mieszka w nim rodzina."),
-        "sun": ("słońce", ["słoneczko"], "Widać je na niebie.", "Świeci w dzień i nas ogrzewa."),
+        "sun": ("słońce", ["słoneczko", "słonko"], "Widać je na niebie.", "Świeci w dzień i nas ogrzewa."),
 
         "apple": ("jabłko", ["jabłuszko"], "To owoc.", "Jest okrągłe, chrupiące i często czerwone."),
         "banana": ("banan", [], "To owoc.", "Jest długi i żółty. Trzeba go obrać ze skórki."),
@@ -267,7 +289,7 @@ enum WordBank {
                        hints: ["To sztuciec.", "Nabija się na niego jedzenie."]),
         PracticePhrase(key: "pepper", level: .beginner, prompt: "Sól i ___.", answer: "pieprz", accepted: [],
                        hints: ["To przyprawa.", "Jest czarny i ostry."]),
-        PracticePhrase(key: "father", level: .beginner, prompt: "Mama i ___.", answer: "tata", accepted: ["ojciec", "tato"],
+        PracticePhrase(key: "father", level: .beginner, prompt: "Mama i ___.", answer: "tata", accepted: ["ojciec", "tato", "tatuś"],
                        hints: ["To ktoś z rodziny.", "To drugi rodzic."]),
         PracticePhrase(key: "three", level: .beginner, prompt: "Raz, dwa, ___.", answer: "trzy", accepted: ["3"],
                        hints: ["To liczba.", "Jest o jeden większa niż dwa."]),
@@ -286,7 +308,7 @@ enum WordBank {
         PracticePhrase(key: "feet", level: .intermediate, prompt: "Buty zakładamy na ___.", answer: "stopy",
                        accepted: ["stopa", "nogi", "noga"], hints: ["To część ciała.", "Mają palce i pięty."]),
         PracticePhrase(key: "coat", level: .intermediate, prompt: "Kiedy jest zimno, zakładam ciepłą ___.", answer: "kurtkę",
-                       accepted: ["kurtka", "czapkę", "czapka", "bluzę", "bluza"], hints: ["To ubranie.", "Ma rękawy i zamek."])
+                       accepted: ["kurtka", "czapkę", "czapka", "bluzę", "bluza", "bluzkę", "kamizelkę", "chustę"], hints: ["To ubranie.", "Ma rękawy i zamek."])
     ]
 
     private static let polishRepetitions: [PracticePhrase] = [
