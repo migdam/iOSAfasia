@@ -28,6 +28,8 @@ jobs:
   # Unit tests and interface tests, with screenshots.
   app:
     name: ${{ matrix.device }}
+    needs: mac
+    if: ${{ !cancelled() }}
     runs-on: macos-latest
     timeout-minutes: 45
     strategy:
@@ -104,8 +106,8 @@ jobs:
 
   mac:
     name: Mac
-    runs-on: macos-26-intel
-    timeout-minutes: 60
+    runs-on: macos-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: iOS

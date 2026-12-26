@@ -141,9 +141,7 @@ final class PracticeFlowTests: XCTestCase {
         open(session: "pl-naming-beginner-1")
 
         // Someone starts to type and then prefers to check themselves.
-        let field = reach(app.textFields["answer-field"])
-        field.tap()
-        field.typeText("ko")
+        write("ko")
         reach(button("self-check")).tap()
         XCTAssertTrue(button("self_check_yes").waitForExistence(timeout: 5))
         XCTAssertFalse(button("check").exists, "what was typed before is not an answer")
@@ -361,13 +359,26 @@ final class PracticeFlowTests: XCTestCase {
     }
 
     private func type(_ answer: String) {
-        let field = reach(app.textFields["answer-field"])
-        field.tap()
-        field.typeText(answer)
-        XCTAssertEqual(field.value as? String, answer, "every letter typed must arrive")
+        write(answer)
         XCTAssertTrue(button("check").waitForExistence(timeout: 5))
         settle(button("check"))
         press("check")
+    }
+
+    private func write(_ answer: String) {
+        let field = reach(app.textFields["answer-field"])
+        field.tap()
+        // On a busy machine a tap can come to nothing. Then there is no cursor, and a
+        // person would tap once more.
+        let continues = continueAfterFailure
+        continueAfterFailure = true
+        XCTExpectFailure("the first tap may come to nothing", options: .nonStrict()) { field.typeText(answer) }
+        continueAfterFailure = continues
+        if field.value as? String == field.placeholderValue {
+            field.tap()
+            field.typeText(answer)
+        }
+        XCTAssertEqual(field.value as? String, answer, "every letter typed must arrive")
     }
 
     /// Taps a button at the bottom of an exercise.

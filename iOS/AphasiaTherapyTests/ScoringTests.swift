@@ -88,6 +88,19 @@ final class ScoringTests: XCTestCase {
         check("słoń", for: "słońce", in: "pl", is: .incorrect)
     }
 
+    /// Speech recognition writes numbers in its own way.
+    func testCountingAloudIsRecognised() throws {
+        for language in ["en", "pl"] {
+            let counting = try XCTUnwrap(SampleContent.exercises(language: language).first { $0.id == "\(language)-finish-three" })
+            for answer in ["3", "123", "1, 2, 3", "1 2 3"] {
+                XCTAssertEqual(AnswerEvaluator.evaluate(answer, for: counting, language: language), .correct, answer)
+            }
+            for answer in ["2", "12", "1 2", "4"] {
+                XCTAssertEqual(AnswerEvaluator.evaluate(answer, for: counting, language: language), .incorrect, answer)
+            }
+        }
+    }
+
     func testOneLetterInFourMayDiffer() {
         check("water", for: "father", is: .incorrect)
         check("kubka", for: "kurtka", in: "pl", is: .incorrect)
