@@ -80,7 +80,7 @@ struct ExercisePromptView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            if let emoji = exercise.emoji {
+            if let emoji = exercise.emoji, !emoji.isEmpty {
                 EmojiPicture(emoji: emoji, size: pictureSize)
                     .accessibilityLabel(phrases.text("picture_to_name"))
                     .accessibilityIdentifier("picture")
