@@ -253,7 +253,7 @@ final class PracticeFlowTests: XCTestCase {
     /// Scrolls down until the element can be tapped.
     @discardableResult
     private func reach(_ element: XCUIElement) -> XCUIElement {
-        for _ in 0..<12 where !(element.exists && element.isHittable) { scrollDown() }
+        for _ in 0..<40 where !(element.exists && element.isHittable) { scrollDown() }
         XCTAssertTrue(element.exists && element.isHittable, "cannot reach \(element)")
         settle(element)
         return element
@@ -261,7 +261,8 @@ final class PracticeFlowTests: XCTestCase {
 
     private func scrollDown() {
         #if targetEnvironment(macCatalyst)
-        app.windows.firstMatch.scroll(byDeltaX: 0, deltaY: -300)
+        // In small steps: a large one jumps from the start of a list to its end.
+        app.windows.firstMatch.scroll(byDeltaX: 0, deltaY: -30)
         #else
         app.swipeUp(velocity: .slow)
         #endif

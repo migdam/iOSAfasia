@@ -110,7 +110,7 @@ final class SpeechRecognitionService: ObservableObject {
 
     /// Whether speech is recognised on the device itself, so no audio leaves it.
     static func worksOnDevice(for language: String) -> Bool {
-        recognizer(for: language)?.supportsOnDeviceRecognition ?? false
+        timed("supportsOnDevice \(language)") { recognizer(for: language)?.supportsOnDeviceRecognition ?? false }
     }
 
     static func isSupported(for language: String) -> Bool {
@@ -124,7 +124,7 @@ final class SpeechRecognitionService: ObservableObject {
 
     private static func recognizer(for language: String) -> SFSpeechRecognizer? {
         if let known = recognizers[language] { return known }
-        let recognizer = SFSpeechRecognizer(locale: Locale(identifier: SpeechService.bcp47(for: language)))
+        let recognizer = timed("SFSpeechRecognizer \(language)") { SFSpeechRecognizer(locale: Locale(identifier: SpeechService.bcp47(for: language))) }
         recognizers[language] = .some(recognizer)
         return recognizer
     }

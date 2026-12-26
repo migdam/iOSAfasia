@@ -30,7 +30,7 @@ final class SpeechService: NSObject, ObservableObject {
     /// Makes the system load its list of voices, which can take a moment the first
     /// time, before a screen needs it.
     static func warmUp() {
-        DispatchQueue.global(qos: .userInitiated).async { _ = AVSpeechSynthesisVoice.speechVoices() }
+        DispatchQueue.global(qos: .userInitiated).async { _ = timed("warmUp speechVoices") { AVSpeechSynthesisVoice.speechVoices() } }
     }
 
     /// Speaks the given text at the speed chosen in the settings.
@@ -52,7 +52,7 @@ final class SpeechService: NSObject, ObservableObject {
         current = utterance
         isSpeaking = true
         AudioSession.prepareForPlayback()
-        synthesizer.speak(utterance)
+        timed("speak") { synthesizer.speak(utterance) }
     }
 
     func stop() {
@@ -75,10 +75,10 @@ final class SpeechService: NSObject, ObservableObject {
         if let known = voices[languageCode] { return known }
         let tag = Self.bcp47(for: languageCode)
         // Prefer a natural-sounding voice if the person has downloaded one.
-        let better = AVSpeechSynthesisVoice.speechVoices()
+        let better = timed("speechVoices \(languageCode)") { AVSpeechSynthesisVoice.speechVoices() }
             .filter { $0.language == tag && $0.quality != .default }
             .max { $0.quality.rawValue < $1.quality.rawValue }
-        let voice = better ?? AVSpeechSynthesisVoice(language: tag)
+        let voice = better ?? timed("voice \(tag)") { AVSpeechSynthesisVoice(language: tag) }
         voices[languageCode] = .some(voice)
         return voice
     }
@@ -146,8 +146,8 @@ enum AudioSession {
     /// Heard even when the ringer is silent; other audio is lowered, not stopped.
     static func prepareForPlayback() {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
-        try? session.setActive(true)
+        timed("setCategory") { try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers]) }
+        timed("setActive") { try? session.setActive(true) }
     }
 
     static func prepareForRecording() throws {

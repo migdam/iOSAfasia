@@ -1,0 +1,29 @@
+# TEMPORARY: measures the first start of the app on a fresh simulator.
+name: First start
+on: [pull_request]
+jobs:
+  measure:
+    name: First start on ${{ matrix.device }}
+    runs-on: macos-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    defaults: { run: { working-directory: iOS } }
+    steps:
+      - uses: actions/checkout@v7
+      - env: { DEVICE: "${{ matrix.device }}" }
+        run: |
+          udid=$(xcrun simctl list devices available --json | python3 -c 'import json,os,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for k in sorted(d) if "iOS" in k for x in d[k] if x["name"].startswith(os.environ["DEVICE"])][-1])')
+          echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
+      - run: |
+          set -o pipefail
+          xcodebuild test -project AphasiaTherapy.xcodeproj -scheme AphasiaTherapy -destination "id=$SIMULATOR" \
+            -only-testing:AphasiaTherapyUITests/PracticeFlowTests/testAnsweringByVoice \
+            -only-testing:AphasiaTherapyUITests/PracticeFlowTests/testSilenceIsNotAWrongAnswer \
+            COMPILER_INDEX_STORE_ENABLE=NO | xcbeautify | tail -30
+      - if: always()
+        run: |
+          xcrun simctl boot "$SIMULATOR" 2>/dev/null || true
+          xcrun simctl spawn "$SIMULATOR" log show --last 25m --style compact --predicate 'subsystem == "com.aphasiatherapy.hang"' | sed 's/^/@@HANG /' | head -400
