@@ -64,20 +64,20 @@ struct RetryBanner: View {
     let isChoice: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             Image(systemName: "arrow.counterclockwise.circle.fill")
-                .font(.title)
+                .font(.title2)
                 .accessibilityHidden(true)
             Text(isChoice ? localizationManager.localize("try_another") : localizationManager.localize("try_with_hint"))
                 .font(.headline)
                 .accessibilityIdentifier("retry")
         }
         .foregroundColor(theme.warning)
-        .card(tint: \.warning)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// The cues revealed so far.
+/// The cues revealed so far, together on one card so that the answer stays in view.
 struct RevealedCuesView: View {
     @EnvironmentObject private var localizationManager: LocalizationManager
     @Environment(\.theme) private var theme
@@ -87,35 +87,44 @@ struct RevealedCuesView: View {
     let language: String
 
     var body: some View {
-        ForEach(cues) { cue in
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(cue.label)
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .foregroundColor(theme.warning)
-                    Text(cue.text)
-                        .font(.title3)
-                        .foregroundColor(theme.text)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("cue")
-
-                Spacer(minLength: 0)
-
-                if let spoken = cue.spoken, SpeechService.shared.canSpeak(language) {
-                    Button {
-                        SpeechService.shared.speak(spoken, languageCode: language, slower: cue.kind == .slowModel)
-                    } label: {
-                        Image(systemName: "speaker.wave.2.fill")
-                            .font(.title3)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("\(localizationManager.localize("listen")): \(cue.label)")
+        if !cues.isEmpty {
+            VStack(spacing: 8) {
+                ForEach(cues) { cue in
+                    if cue != cues.first { Divider() }
+                    row(cue)
                 }
             }
             .card()
+        }
+    }
+
+    private func row(_ cue: Cue) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(cue.label)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundColor(theme.warning)
+                Text(cue.text)
+                    .font(.title3)
+                    .foregroundColor(theme.text)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("cue")
+
+            Spacer(minLength: 0)
+
+            if let spoken = cue.spoken, SpeechService.shared.canSpeak(language) {
+                Button {
+                    SpeechService.shared.speak(spoken, languageCode: language, slower: cue.kind == .slowModel)
+                } label: {
+                    Image(systemName: "speaker.wave.2.fill")
+                        .font(.title3)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("\(localizationManager.localize("listen")): \(cue.label)")
+            }
         }
     }
 }

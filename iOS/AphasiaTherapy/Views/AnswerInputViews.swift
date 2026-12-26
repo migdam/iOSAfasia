@@ -304,20 +304,30 @@ struct SelfCheckView: View {
             Text(phrases.text("self_check_question"))
                 .font(.title3)
                 .foregroundColor(theme.text)
-                .padding(.top, 8)
-            rating("self_check_yes", icon: "checkmark", .correct)
-            rating("self_check_almost", icon: "circle.lefthalf.filled", .approximate)
-            rating("self_check_no", icon: "xmark", .incorrect)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { ratings }
+                VStack(spacing: 8) { ratings }
+            }
         }
         .frame(maxWidth: .infinity)
         .card(tint: \.accent)
+    }
+
+    @ViewBuilder
+    private var ratings: some View {
+        rating("self_check_yes", icon: "checkmark", .correct)
+        rating("self_check_almost", icon: "circle.lefthalf.filled", .approximate)
+        rating("self_check_no", icon: "xmark", .incorrect)
     }
 
     private func rating(_ key: String, icon: String, _ accuracy: AnswerAccuracy) -> some View {
         Button {
             onRate(accuracy)
         } label: {
-            Label(phrases.text(key), systemImage: icon)
+            VStack(spacing: 4) {
+                Image(systemName: icon)
+                Text(phrases.text(key)).lineLimit(2).minimumScaleFactor(0.8)
+            }
         }
         .buttonStyle(.secondary)
         .accessibilityIdentifier(key)

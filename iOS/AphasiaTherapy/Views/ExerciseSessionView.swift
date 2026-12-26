@@ -121,12 +121,13 @@ struct ExerciseSessionView: View {
                         exercise: exercise,
                         skill: exercise.skill ?? session.type,
                         language: session.language,
-                        showsText: showsPromptText(of: exercise)
+                        showsText: showsPromptText(of: exercise),
+                        isCompact: engine.phase == .feedback || engine.revealedCueCount > 0
                     )
 
                     // The result, or what helps with the next attempt, sits right above
                     // the answer, where it is seen.
-                    VStack(spacing: 16) {
+                    VStack(spacing: 12) {
                         if engine.phase == .feedback {
                             AnswerFeedbackView(exercise: exercise, accuracy: engine.lastAccuracy ?? .incorrect)
                         } else {
@@ -134,33 +135,38 @@ struct ExerciseSessionView: View {
                             RevealedCuesView(cues: Array(cues.prefix(engine.revealedCueCount)), language: session.language)
                         }
                     }
-                    .id(Self.helpAnchor)
+                    .id(Anchor.help)
 
                     answerArea(for: exercise)
-
-                    if engine.phase == .answering, engine.revealedCueCount < cues.count, !recognizer.isActive {
-                        Button(action: revealCue) {
-                            Label(phrases.text("need_hint"), systemImage: "lightbulb.fill")
-                        }
-                        .buttonStyle(.secondary)
-                        .accessibilityIdentifier("hint")
-                    }
+                        .id(Anchor.answer)
                 }
                 .padding(16)
                 .readableWidth()
             }
-            .onChange(of: engine.revealedCueCount) { _ in showHelp(scroll) }
-            .onChange(of: engine.phase) { _ in showHelp(scroll) }
+            .onChange(of: engine.revealedCueCount) { _ in keepInView(exercise, scroll) }
+            .onChange(of: engine.phase) { _ in keepInView(exercise, scroll) }
+            .onChange(of: isSelfChecking) { _ in keepInView(exercise, scroll) }
         }
         // A new exercise starts at the top, with a fresh answer field.
         .id(engine.index)
-        .safeAreaInset(edge: .bottom) { actionBar }
+        .safeAreaInset(edge: .bottom) { actionBar(hasMoreCues: engine.revealedCueCount < cues.count) }
     }
 
-    private static let helpAnchor = "help"
+    private enum Anchor { case help, answer }
 
-    private func showHelp(_ scroll: ScrollViewProxy) {
-        withAnimation { scroll.scrollTo(Self.helpAnchor, anchor: .bottom) }
+    /// On a small screen a new cue pushes the answer down. Scrolls so that the answer
+    /// stays in view, with the cues right above it, or shows the result.
+    private func keepInView(_ exercise: Exercise, _ scroll: ScrollViewProxy) {
+        // Once the new layout is known.
+        DispatchQueue.main.async {
+            withAnimation {
+                if engine.phase == .answering {
+                    scroll.scrollTo(Anchor.answer, anchor: .bottom)
+                } else {
+                    scroll.scrollTo(Anchor.help, anchor: exercise.isChoice ? .top : .bottom)
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -195,23 +201,38 @@ struct ExerciseSessionView: View {
         }
     }
 
-    private var actionBar: some View {
-        HStack(spacing: 12) {
+    /// Always in view: a hint that has to be scrolled to is a hint that is not found.
+    private func actionBar(hasMoreCues: Bool) -> some View {
+        let hasAnswer = !answer.trimmingCharacters(in: .whitespaces).isEmpty
+        return HStack(spacing: 12) {
             if engine.phase == .feedback {
                 Button(phrases.text(engine.isLastExercise ? "finish_session" : "next"), action: next)
                     .buttonStyle(.primary)
                     .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("next")
             } else {
-                Button(phrases.text("skip"), action: skip)
-                    .buttonStyle(.secondary)
-                    .accessibilityIdentifier("skip")
-                if !isSelfChecking, engine.exercise?.isChoice == true || !answer.isEmpty {
+                if hasMoreCues, !recognizer.isActive, !isSelfChecking {
+                    // Makes way for "Check" once there is an answer.
+                    Button(action: revealCue) {
+                        if hasAnswer {
+                            Image(systemName: "lightbulb.fill").font(.title2)
+                        } else {
+                            Label(phrases.text("hint"), systemImage: "lightbulb.fill")
+                        }
+                    }
+                    .buttonStyle(SecondaryButtonStyle(fillsWidth: !hasAnswer))
+                    .accessibilityLabel(phrases.text("hint"))
+                    .accessibilityIdentifier("hint")
+                }
+                if hasAnswer {
                     Button(phrases.text("check_answer")) { submit(answer) }
                         .buttonStyle(.primary)
-                        .disabled(answer.trimmingCharacters(in: .whitespaces).isEmpty)
                         .keyboardShortcut(.defaultAction)
                         .accessibilityIdentifier("check")
+                } else {
+                    Button(phrases.text("skip"), action: skip)
+                        .buttonStyle(.secondary)
+                        .accessibilityIdentifier("skip")
                 }
             }
         }

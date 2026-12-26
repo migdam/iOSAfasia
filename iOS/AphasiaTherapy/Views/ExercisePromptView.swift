@@ -37,6 +37,8 @@ struct ExercisePromptView: View {
     /// Language of the exercise.
     let language: String
     let showsText: Bool
+    /// Leaves room for cues or the result.
+    let isCompact: Bool
 
     private var phrases: Phrasebook { localizationManager.phrasebook }
 
@@ -51,8 +53,7 @@ struct ExercisePromptView: View {
 
             if let emoji = exercise.emoji {
                 Text(emoji)
-                    .font(.system(size: 140))
-                    .minimumScaleFactor(0.5)
+                    .font(.system(size: isCompact ? 90 : 130))
                     // VoiceOver would read out the name of the picture, which is the answer.
                     .accessibilityLabel(phrases.text("picture_to_name"))
                     .accessibilityIdentifier("picture")
@@ -71,32 +72,44 @@ struct ExercisePromptView: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 200)
+                .frame(height: isCompact ? 130 : 200)
                 .accessibilityLabel(phrases.text("picture_to_name"))
             }
 
             if showsText {
-                Text(exercise.prompt)
-                    .font(exercise.isAudioFirst || skill == .reading || skill == .repetition ? .largeTitle : .title2)
-                    .fontWeight(.semibold)
-                    .foregroundColor(theme.text)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("prompt")
+                HStack(spacing: 12) {
+                    Text(exercise.prompt)
+                        .font(exercise.isAudioFirst || skill == .reading || skill == .repetition ? .largeTitle : .title2)
+                        .fontWeight(.semibold)
+                        .foregroundColor(theme.text)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("prompt")
+                    if offersListening, !exercise.isAudioFirst {
+                        listenButton { Image(systemName: "speaker.wave.2.fill").font(.title2) }
+                            .buttonStyle(.compactSecondary)
+                    }
+                }
             }
 
-            if offersListening {
-                Button {
-                    SpeechService.shared.speak(exercise.prompt, languageCode: language)
-                } label: {
-                    Label(phrases.text(exercise.isAudioFirst ? "listen_again" : "listen"), systemImage: "speaker.wave.2.fill")
-                }
-                .buttonStyle(.secondary)
-                .keyboardShortcut("l", modifiers: .command)
-                .accessibilityIdentifier("listen")
+            // Listening is the task here, so the button is the main thing to see.
+            if offersListening, exercise.isAudioFirst {
+                listenButton { Label(phrases.text("listen_again"), systemImage: "speaker.wave.2.fill") }
+                    .buttonStyle(.secondary)
             }
         }
         .card()
+    }
+
+    private func listenButton<Content: View>(@ViewBuilder label: () -> Content) -> some View {
+        Button {
+            SpeechService.shared.speak(exercise.prompt, languageCode: language)
+        } label: {
+            label()
+        }
+        .keyboardShortcut("l", modifiers: .command)
+        .accessibilityLabel(phrases.text(exercise.isAudioFirst ? "listen_again" : "listen"))
+        .accessibilityIdentifier("listen")
     }
 
     /// In a reading task, hearing the word is a cue and not a starting point.

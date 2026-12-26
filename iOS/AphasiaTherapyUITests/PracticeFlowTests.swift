@@ -32,7 +32,11 @@ final class PracticeFlowTests: XCTestCase {
         type("stół")
         XCTAssertTrue(text("retry").waitForExistence(timeout: 5), "a wrong answer leaves room for another attempt")
         XCTAssertTrue(any("cue").label.contains("To zwierzę domowe."))
+        settle(any("cue"))
         capture("4 Second attempt with a hint")
+        XCTAssertTrue(any("cue").isHittable, "the cue must be in view without scrolling")
+        XCTAssertTrue(app.textFields["answer-field"].isHittable, "and so must the answer field")
+        XCTAssertTrue(button("hint").isHittable, "and the button for the next hint")
 
         type("kot")
         expectResult("Dobrze!")
@@ -232,7 +236,19 @@ final class PracticeFlowTests: XCTestCase {
     private func reach(_ element: XCUIElement) -> XCUIElement {
         for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(element.exists && element.isHittable, "cannot reach \(element)")
+        settle(element)
         return element
+    }
+
+    /// Waits until the element has stopped moving, or a tap could land next to it.
+    private func settle(_ element: XCUIElement) {
+        var last = CGRect.null
+        for _ in 0..<20 {
+            let frame = element.frame
+            if frame == last { return }
+            last = frame
+            Thread.sleep(forTimeInterval: 0.2)
+        }
     }
 
     private func type(_ answer: String) {
