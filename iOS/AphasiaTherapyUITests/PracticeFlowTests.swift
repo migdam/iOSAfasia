@@ -148,45 +148,21 @@ final class PracticeFlowTests: XCTestCase {
                       "still at \(first.frame.minY), started at \(start), window \(app.windows.firstMatch.frame)")
     }
 
-    /// TEMPORARY: compares ways to make the tabs in the title bar of a Mac follow. The
-    /// result is in the names of the screenshots.
-    func testTabsFollow() {
-        func states() -> String {
-            ["Start", "Ćwiczenia"].map { name in
-                let found = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
-                return name + " " + found.allElementsBoundByIndex.map {
-                    "\($0.elementType.rawValue)=\($0.isSelected)=\($0.value.map { "\($0)" } ?? "nil")"
-                }.joined(separator: " ")
-            }.joined(separator: ", ")
-        }
-        for (index, mode) in ["none", "later", "rebuild", "rebuild later"].enumerated() {
-            launch(tabs: mode)
-            enterWithoutAccount()
-            capture("T\(index)a \(mode), home, \(states())")
-            reach(button("browse")).tap()
-            XCTAssertTrue(button("session-pl-naming-beginner-1").waitForExistence(timeout: 60))
-            Thread.sleep(forTimeInterval: 1.5)
-            capture("T\(index)b \(mode), list, \(states())")
-            openTab("Start")
-            Thread.sleep(forTimeInterval: 1.5)
-            let isHome = button("start-daily").exists && button("start-daily").isHittable
-            capture("T\(index)c \(mode), back home \(isHome), \(states())")
-        }
-
-        // An exercise hides the tabs and shows them again.
+    func testTheTabsShowWhereYouAre() {
         launch()
         enterWithoutAccount()
-        openTab("Ćwiczenia")
-        reach(button("session-pl-naming-beginner-1")).tap()
-        XCTAssertTrue(button("skip").waitForExistence(timeout: 60))
-        capture("T8a in an exercise, \(states())")
-        button("leave").tap()
-        XCTAssertTrue(button("session-pl-naming-beginner-1").waitForExistence(timeout: 20))
-        Thread.sleep(forTimeInterval: 1.5)
-        capture("T8b after an exercise, \(states())")
+        var selected = [selectedTab()]
+        reach(button("browse")).tap()
+        XCTAssertTrue(button("session-pl-naming-beginner-1").waitForExistence(timeout: 120))
+        selected.append(selectedTab())
+        capture("Tabs after opening the list")
+
         openTab("Start")
-        Thread.sleep(forTimeInterval: 1.5)
-        capture("T8c home, \(button("start-daily").isHittable), \(states())")
+        let isBackHome = button("start-daily").waitForExistence(timeout: 10)
+        selected.append(selectedTab())
+        capture("Tabs after going back")
+        XCTAssertEqual(selected, ["Start", "Ćwiczenia", "Start"])
+        XCTAssertTrue(isBackHome)
     }
 
     func testTheListCanBeFiltered() {
@@ -295,14 +271,12 @@ final class PracticeFlowTests: XCTestCase {
         language: String = "pl",
         reset: Bool = true,
         speech: String? = nil,
-        preferences: String? = nil,
-        tabs: String? = nil
+        preferences: String? = nil
     ) {
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language]
         app.launchEnvironment = ["UITEST_RESET": reset ? "1" : "0"]
         app.launchEnvironment["UITEST_SPEECH"] = speech
         app.launchEnvironment["UITEST_PREFERENCES"] = preferences
-        app.launchEnvironment["UITEST_TABS"] = tabs
         app.launch()
     }
 
@@ -370,10 +344,20 @@ final class PracticeFlowTests: XCTestCase {
     }
 
     private func openTab(_ name: String) {
-        // On a Mac the tabs are a control in the title bar and not buttons.
-        let tab = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
-        XCTAssertTrue(tab.waitForExistence(timeout: 10))
-        tab.tap()
+        XCTAssertTrue(tabs(name).firstMatch.waitForExistence(timeout: 10))
+        tabs(name).firstMatch.tap()
+    }
+
+    /// The tab that is shown as selected, or several if they contradict each other.
+    private func selectedTab() -> String {
+        ["Start", "Ćwiczenia", "Postępy", "Ustawienia"].filter { name in
+            tabs(name).allElementsBoundByIndex.contains { $0.isSelected || "\($0.value ?? "")" == "1" }
+        }.joined(separator: " ")
+    }
+
+    /// On a Mac the tabs are a control in the title bar and not buttons.
+    private func tabs(_ name: String) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
     }
 
     private func button(_ identifier: String) -> XCUIElement { app.buttons[identifier].firstMatch }

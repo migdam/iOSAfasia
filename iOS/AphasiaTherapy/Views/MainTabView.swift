@@ -12,17 +12,8 @@ struct MainTabView: View {
 
     @EnvironmentObject private var localizationManager: LocalizationManager
     @State private var selectedTab = Tab.home
+    /// Another number builds the tabs anew.
     @State private var generation = 0
-
-    /// TEMPORARY: compares ways to make the tabs in the title bar of a Mac follow.
-    private func browse() {
-        switch ProcessInfo.processInfo.environment["UITEST_TABS"] {
-        case "later": DispatchQueue.main.async { selectedTab = .sessions }
-        case "rebuild": selectedTab = .sessions; generation += 1
-        case "rebuild later": selectedTab = .sessions; DispatchQueue.main.async { generation += 1 }
-        default: selectedTab = .sessions
-        }
-    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -43,6 +34,15 @@ struct MainTabView: View {
                 .tag(Tab.settings)
         }
         .id(generation)
+    }
+
+    private func browse() {
+        selectedTab = .sessions
+        #if targetEnvironment(macCatalyst)
+        // The tabs in the title bar only follow a click. Without this they would go on
+        // showing "Home" as the selected one.
+        generation += 1
+        #endif
     }
 }
 

@@ -173,7 +173,8 @@ private struct FilterRow<Option: Hashable>: View {
                 .textStyle(.body)
                 .fontWeight(isSelected ? .semibold : .regular)
                 .foregroundColor(isSelected ? theme.onAccent : theme.text)
-                .padding(.horizontal, 16)
+                // Narrow enough for all levels to fit on a phone.
+                .padding(.horizontal, 12)
                 .frame(minHeight: 44)
                 .background(Capsule().fill(isSelected ? theme.accent : theme.card))
                 .overlay(Capsule().stroke(isSelected ? theme.accent : theme.border, lineWidth: 1))

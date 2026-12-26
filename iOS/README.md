@@ -4,7 +4,7 @@
   <img src="https://img.shields.io/badge/iOS-16.0+-blue.svg" alt="iOS 16.0+">
   <img src="https://img.shields.io/badge/Swift-5.0-orange.svg" alt="Swift 5.0">
   <img src="https://img.shields.io/badge/SwiftUI-3.0-green.svg" alt="SwiftUI 3.0">
-  <img src="https://img.shields.io/badge/Platform-iPhone%20%7C%20iPad-lightgrey.svg" alt="Platform">
+  <img src="https://img.shields.io/badge/Platform-iPhone%20%7C%20iPad%20%7C%20Mac-lightgrey.svg" alt="Platform">
 </div>
 
 An app for aphasia speech therapy on iPhone, iPad and Mac. Built with SwiftUI and modern iOS development practices.
