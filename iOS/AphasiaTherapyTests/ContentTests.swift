@@ -153,8 +153,8 @@ final class ContentTests: XCTestCase {
         }
     }
 
-    func testEveryAnswerToProduceHasASyllableCueAndAMask() throws {
-        try forEachExercise { session, exercise in
+    func testEveryAnswerToProduceHasASyllableCueAndAMask() {
+        forEachExercise { session, exercise in
             guard !exercise.isChoice else { return }
             let cues = CueGenerator.cues(for: exercise, skill: session.type, language: session.language)
             XCTAssertTrue(cues.contains { $0.kind == .syllable }, exercise.id)

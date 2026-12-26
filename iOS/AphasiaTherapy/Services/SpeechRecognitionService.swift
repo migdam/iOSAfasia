@@ -7,7 +7,7 @@
 //  Naming is about saying a word, and typing it is a different and often more
 //  impaired skill; a weak or paralysed hand is common as well. Recognition is not
 //  reliable with impaired speech, though, so it is tuned to be lenient (it knows
-//  which word to expect and offers several readings), it never cuts anyone off, and
+//  which word to expect and offers several readings), it waits for almost a minute, and
 //  the app always offers another way to answer.
 //
 

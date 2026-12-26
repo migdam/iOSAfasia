@@ -63,7 +63,7 @@ silently fell back to a text field.
 - ✅ **Read-aloud** of prompts, options and cues, at three speeds. When no voice is
   installed for a language, nothing is read: a wrong voice confuses more than silence.
 - ✅ **Answering by voice.** The recogniser is told which word to expect, all of its readings
-  are scored and the best one counts, and it never cuts anyone off. Silence is not
+  are scored and the best one counts, and it waits for almost a minute. Silence is not
   scored as an error. Audio stays on the device where the system supports it, and Settings
   says whether it does.
 - ✅ **Self-check.** Published accuracy for aphasic naming is roughly 80–90%, with large

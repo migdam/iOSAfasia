@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Test
         run: swift test --package-path iOS
 
@@ -38,7 +38,7 @@ jobs:
       run:
         working-directory: iOS
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Choose a simulator
         env:
@@ -74,7 +74,7 @@ jobs:
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Tests.xcresult" --output-path "$RUNNER_TEMP/screenshots"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ${{ matrix.device }} screenshots
@@ -89,7 +89,7 @@ jobs:
       run:
         working-directory: iOS
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The unit tests run inside the app, so this also shows that it starts on a Mac.
       - name: Test
