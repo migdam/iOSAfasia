@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         device: [iPhone, iPad]
     defaults:
@@ -103,8 +104,8 @@ jobs:
 
   mac:
     name: Mac
-    runs-on: macos-latest
-    timeout-minutes: 30
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: iOS
