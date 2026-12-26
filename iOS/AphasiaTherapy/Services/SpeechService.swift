@@ -9,58 +9,84 @@
 //  aphasia. It also enables true auditory-comprehension tasks (hear it, choose it).
 //
 
-import Foundation
 import AVFoundation
+import Foundation
 
-final class SpeechService {
+final class SpeechService: NSObject, ObservableObject {
     static let shared = SpeechService()
 
-    private let synthesizer = AVSpeechSynthesizer()
+    @Published private(set) var isSpeaking = false
 
-    private init() {
-        configureAudioSession()
+    private let synthesizer = AVSpeechSynthesizer()
+    private var current: AVSpeechUtterance?
+    private var voices: [String: AVSpeechSynthesisVoice] = [:]
+
+    private override init() {
+        super.init()
+        synthesizer.delegate = self
     }
 
-    /// Speaks the given text. `languageCode` is a `Language.rawValue` (e.g. "en", "pl").
-    func speak(_ text: String, languageCode: String = "en") {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+    /// Speaks the given text at the speed chosen in the settings.
+    ///
+    /// `languageCode` is the language the text is written in (a `Language.rawValue`),
+    /// which is not always the language of the interface.
+    func speak(_ text: String, languageCode: String, slower: Bool = false, delay: TimeInterval = 0.1) {
+        let prepared = SpokenText.prepare(text)
+        guard !prepared.isEmpty, let voice = voice(for: languageCode) else { return }
 
         // Interrupt anything already playing so repeated taps feel responsive.
         stop()
 
-        let utterance = AVSpeechUtterance(string: trimmed)
-        utterance.voice = voice(for: languageCode)
-        // Slightly slower than default, with a short lead-in pause; people with
-        // aphasia benefit from a reduced rate.
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
-        utterance.preUtteranceDelay = 0.1
+        let rate = SettingsStore.shared.preferences.speechRate
+        let utterance = AVSpeechUtterance(string: prepared)
+        utterance.voice = voice
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * (slower ? rate.slower : rate).multiplier
+        utterance.preUtteranceDelay = delay
+        current = utterance
+        isSpeaking = true
+        AudioSession.prepareForPlayback()
         synthesizer.speak(utterance)
     }
 
     func stop() {
+        current = nil
+        isSpeaking = false
         if synthesizer.isSpeaking {
             synthesizer.stopSpeaking(at: .immediate)
         }
     }
 
+    /// Whether there is a voice for the language. Without one, nothing is spoken: a
+    /// Polish word read by an English voice confuses more than silence.
+    func canSpeak(_ languageCode: String) -> Bool {
+        voice(for: languageCode) != nil
+    }
+
     // MARK: - Private
 
     private func voice(for languageCode: String) -> AVSpeechSynthesisVoice? {
-        AVSpeechSynthesisVoice(language: Self.bcp47(for: languageCode))
-            ?? AVSpeechSynthesisVoice(language: "en-US")
+        if let known = voices[languageCode] { return known }
+        let tag = Self.bcp47(for: languageCode)
+        // Prefer a natural-sounding voice if the person has downloaded one.
+        let better = AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language == tag && $0.quality != .default }
+            .max { $0.quality.rawValue < $1.quality.rawValue }
+        let voice = better ?? AVSpeechSynthesisVoice(language: tag)
+        voices[languageCode] = voice
+        return voice
     }
 
-    private func configureAudioSession() {
-        #if os(iOS)
-        // Speak even when the ringer is silent, and lower (rather than stop) other audio.
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
-        try? session.setActive(true)
-        #endif
+    private func finished(_ utterance: AVSpeechUtterance) {
+        DispatchQueue.main.async {
+            // A newer text may have started in the meantime.
+            guard utterance === self.current else { return }
+            self.current = nil
+            self.isSpeaking = false
+            AudioSession.release()
+        }
     }
 
-    /// Maps a `Language.rawValue` to a BCP-47 locale that `AVSpeechSynthesisVoice` understands.
+    /// Maps a `Language.rawValue` to a BCP-47 locale that the speech frameworks understand.
     static func bcp47(for code: String) -> String {
         switch code {
         case "en": return "en-US"
@@ -93,5 +119,38 @@ final class SpeechService {
         case "he": return "he-IL"
         default: return code
         }
+    }
+}
+
+extension SpeechService: AVSpeechSynthesizerDelegate {
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        finished(utterance)
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        finished(utterance)
+    }
+}
+
+// MARK: - Audio session
+
+/// Shares the device's audio between reading aloud, sounds and the microphone.
+enum AudioSession {
+    /// Heard even when the ringer is silent; other audio is lowered, not stopped.
+    static func prepareForPlayback() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+        try? session.setActive(true)
+    }
+
+    static func prepareForRecording() throws {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
+        try session.setActive(true, options: .notifyOthersOnDeactivation)
+    }
+
+    /// Lets music or a podcast return to its normal volume.
+    static func release() {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

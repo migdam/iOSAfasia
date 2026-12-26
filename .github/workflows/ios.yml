@@ -1,4 +1,4 @@
-name: iOS Build
+name: Tests
 
 on:
   push:
@@ -6,35 +6,101 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 # Cancel superseded runs on the same ref to save runner minutes.
 concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build (iOS Simulator)
+  # Scoring, cues, exercises and planning need no Apple frameworks, so this is quick.
+  logic:
+    name: Logic
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: swift test --package-path iOS
+
+  # Unit tests and interface tests, with screenshots.
+  app:
+    name: ${{ matrix.device }}
     runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
     defaults:
       run:
         working-directory: iOS
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Show toolchain
+      - name: Choose a simulator
+        env:
+          DEVICE: ${{ matrix.device }}
         run: |
           xcodebuild -version
-          xcodebuild -list -project AphasiaTherapy.xcodeproj
+          xcrun simctl list devices available --json | python3 -c '
+          import json, os, re, sys
+          found = []
+          for runtime, devices in json.load(sys.stdin)["devices"].items():
+              version = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              for device in devices if version else []:
+                  if device["name"].startswith(os.environ["DEVICE"]) and not re.search("Max|Plus|mini", device["name"]):
+                      found.append(((int(version[1]), int(version[2])), device["name"], device["udid"]))
+          version, name, udid = max(found, key=lambda item: item[0])
+          print(f"{name}, iOS {version[0]}.{version[1]}")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write(f"SIMULATOR={udid}\n")
+          '
 
-      - name: Build for iOS Simulator
+      - name: Test
         run: |
           set -o pipefail
-          xcodebuild \
+          xcodebuild test \
             -project AphasiaTherapy.xcodeproj \
             -scheme AphasiaTherapy \
-            -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO \
-            clean build
+            -destination "id=$SIMULATOR" \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            | xcbeautify --renderer github-actions
+
+      - name: Collect screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Tests.xcresult" --output-path "$RUNNER_TEMP/screenshots"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.device }} screenshots
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 14
+
+  mac:
+    name: Mac
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: iOS
+    steps:
+      - uses: actions/checkout@v4
+
+      # The unit tests run inside the app, so this also shows that it starts on a Mac.
+      - name: Test
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project AphasiaTherapy.xcodeproj \
+            -scheme AphasiaTherapy \
+            -destination 'platform=macOS,variant=Mac Catalyst' \
+            -only-testing:AphasiaTherapyTests \
+            -derivedDataPath "$RUNNER_TEMP/build" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGN_IDENTITY=- \
+            | xcbeautify --renderer github-actions

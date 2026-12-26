@@ -8,278 +8,179 @@
 import SwiftUI
 
 struct SessionsView: View {
-    @EnvironmentObject var authManager: AuthenticationManager
-    @EnvironmentObject var apiClient: APIClient
-    @EnvironmentObject var localizationManager: LocalizationManager
+    @EnvironmentObject private var authManager: AuthenticationManager
+    @EnvironmentObject private var apiClient: APIClient
+    @EnvironmentObject private var localizationManager: LocalizationManager
+    @Environment(\.theme) private var theme
 
     @State private var sessions: [TherapySession] = []
-    @State private var filteredSessions: [TherapySession] = []
-    @State private var isLoading = true
     @State private var selectedType: SessionType?
     @State private var selectedDifficulty: Difficulty?
     @State private var searchText = ""
+    @State private var activeSession: ActiveSession?
+
+    private var phrases: Phrasebook { localizationManager.phrasebook }
+    private var language: String { localizationManager.currentLanguage.rawValue }
 
     var body: some View {
-        NavigationView {
-            VStack(spacing: 0) {
-                // Search bar
-                HStack {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundColor(.gray)
-
-                    TextField("Search sessions...", text: $searchText)
-                        .onChange(of: searchText) { _ in
-                            filterSessions()
-                        }
-                }
-                .padding()
-                .background(Color.gray.opacity(0.1))
-                .cornerRadius(10)
-                .padding()
-
-                // Filters
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        // Type filters
-                        ForEach([nil] + SessionType.allCases.map { $0 as SessionType? }, id: \.self) { type in
-                            FilterChip(
-                                title: type?.displayName ?? "All",
-                                isSelected: selectedType == type
-                            ) {
-                                selectedType = type
-                                filterSessions()
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    if SampleContent.contentLanguage(for: language) != language {
+                        Text(phrases.text("content_language_note"))
+                            .font(.body)
+                            .foregroundColor(theme.text)
+                            .card(tint: \.accent)
+                    }
+                    filters
+                    if filteredSessions.isEmpty {
+                        Label(phrases.text("no_sessions_found"), systemImage: "tray")
+                            .font(.title3)
+                            .foregroundColor(theme.secondaryText)
+                            .padding(.top, 40)
+                    }
+                    LazyVStack(spacing: 12) {
+                        ForEach(filteredSessions) { session in
+                            Button {
+                                activeSession = ActiveSession(starting: session)
+                            } label: {
+                                SessionCard(session: session)
                             }
-                        }
-
-                        Divider()
-                            .frame(height: 30)
-
-                        // Difficulty filters
-                        ForEach([nil] + Difficulty.allCases.map { $0 as Difficulty? }, id: \.self) { difficulty in
-                            FilterChip(
-                                title: difficulty?.displayName ?? "All",
-                                isSelected: selectedDifficulty == difficulty,
-                                color: difficulty == nil ? .blue : Color(difficulty!.color)
-                            ) {
-                                selectedDifficulty = difficulty
-                                filterSessions()
-                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("session-\(session.id)")
                         }
                     }
-                    .padding(.horizontal)
                 }
-                .padding(.bottom, 10)
-
-                // Sessions list
-                if isLoading {
-                    Spacer()
-                    ProgressView()
-                    Spacer()
-                } else if filteredSessions.isEmpty {
-                    Spacer()
-                    VStack(spacing: 10) {
-                        Image(systemName: "tray")
-                            .font(.system(size: 60))
-                            .foregroundColor(.gray)
-                        Text("No sessions found")
-                            .font(.headline)
-                            .foregroundColor(.gray)
-                    }
-                    Spacer()
-                } else {
-                    ScrollView {
-                        LazyVStack(spacing: 15) {
-                            ForEach(filteredSessions) { session in
-                                NavigationLink(destination: ExerciseSessionView(session: session)) {
-                                    SessionCard(session: session)
-                                }
-                            }
-                        }
-                        .padding()
-                    }
-                }
+                .padding(16)
+                .readableWidth()
             }
-            .navigationTitle(localizationManager.localize("sessions"))
-            .onAppear {
-                loadSessions()
-            }
-            .refreshable {
-                loadSessions()
-            }
+            .background(theme.background.ignoresSafeArea())
+            .navigationTitle(phrases.text("sessions"))
+            .searchable(text: $searchText, prompt: phrases.text("search_sessions"))
+            .refreshable { await loadSessions() }
         }
-        .navigationViewStyle(StackNavigationViewStyle())
+        .task(id: localizationManager.currentLanguage) { await loadSessions() }
+        .fullScreenCover(item: $activeSession) { ExerciseSessionView($0) }
     }
 
-    private func loadSessions() {
-        guard let token = authManager.authToken else {
-            // Guest / no account → built-in practice content.
-            self.sessions = SampleContent.sessions(language: localizationManager.currentLanguage.rawValue)
-            filterSessions()
-            self.isLoading = false
-            return
-        }
-
-        Task {
-            do {
-                let loadedSessions = try await apiClient.getTherapySessions(
-                    token: token,
-                    language: localizationManager.currentLanguage.rawValue
-                )
-
-                await MainActor.run {
-                    self.sessions = loadedSessions
-                    filterSessions()
-                    self.isLoading = false
-                }
-            } catch {
-                print("Error loading sessions: \(error)")
-                await MainActor.run {
-                    // Offline fallback so the screen is never a dead spinner.
-                    if self.sessions.isEmpty {
-                        self.sessions = SampleContent.sessions(language: localizationManager.currentLanguage.rawValue)
-                    }
-                    filterSessions()
-                    self.isLoading = false
-                }
-            }
+    private var filters: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            FilterRow(
+                options: SessionType.allCases.filter { type in sessions.contains { $0.type == type } },
+                title: { phrases.text($0?.localizationKey ?? "all") },
+                selection: $selectedType
+            )
+            FilterRow(
+                options: Difficulty.allCases,
+                title: { phrases.text($0?.localizationKey ?? "all") },
+                selection: $selectedDifficulty
+            )
         }
     }
 
-    private func filterSessions() {
-        var filtered = sessions
-
-        // Filter by type
-        if let type = selectedType {
-            filtered = filtered.filter { $0.type == type }
+    private var filteredSessions: [TherapySession] {
+        sessions.filter { session in
+            (selectedType == nil || session.type == selectedType)
+                && (selectedDifficulty == nil || session.difficulty == selectedDifficulty)
+                && (searchText.isEmpty
+                    || session.name.localizedCaseInsensitiveContains(searchText)
+                    || session.description.localizedCaseInsensitiveContains(searchText))
         }
+    }
 
-        // Filter by difficulty
-        if let difficulty = selectedDifficulty {
-            filtered = filtered.filter { $0.difficulty == difficulty }
+    private func loadSessions() async {
+        // The built-in exercises are always there, with or without a connection.
+        let builtIn = SampleContent.sessions(language: language)
+        if sessions.first?.language != builtIn.first?.language || authManager.authToken == nil { sessions = builtIn }
+        guard let token = authManager.authToken else { return }
+        do {
+            sessions = try await apiClient.getTherapySessions(token: token, language: language) + builtIn
+        } catch {
+            print("Error loading sessions: \(error)")
         }
-
-        // Filter by search text
-        if !searchText.isEmpty {
-            filtered = filtered.filter {
-                $0.name.localizedCaseInsensitiveContains(searchText) ||
-                $0.description.localizedCaseInsensitiveContains(searchText)
-            }
-        }
-
-        filteredSessions = filtered
     }
 }
 
 // MARK: - Session Card
 
 struct SessionCard: View {
+    @EnvironmentObject private var localizationManager: LocalizationManager
+    @Environment(\.theme) private var theme
+
     let session: TherapySession
 
+    private var phrases: Phrasebook { localizationManager.phrasebook }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                // Icon
-                Image(systemName: session.type.icon)
-                    .font(.title2)
-                    .foregroundColor(.blue)
-                    .frame(width: 50, height: 50)
-                    .background(Color.blue.opacity(0.1))
-                    .cornerRadius(10)
+        HStack(alignment: .top, spacing: 16) {
+            Image(systemName: session.type.icon)
+                .font(.title2)
+                .foregroundColor(theme.accent)
+                .frame(width: 48, height: 48)
+                .background(RoundedRectangle(cornerRadius: 12).fill(theme.tint(\.accent)))
+                .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(session.name)
-                        .font(.headline)
-                        .foregroundColor(.primary)
-
-                    Text(session.type.displayName)
-                        .font(.caption)
-                        .foregroundColor(.gray)
-                }
-
-                Spacer()
-
-                // Difficulty badge
-                Text(session.difficulty.displayName)
-                    .font(.caption)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(session.name)
+                    .font(.title3)
                     .fontWeight(.semibold)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color(session.difficulty.color).opacity(0.2))
-                    .foregroundColor(Color(session.difficulty.color))
-                    .cornerRadius(8)
+                    .foregroundColor(theme.text)
+                Text(session.description)
+                    .font(.body)
+                    .foregroundColor(theme.text)
+                Text([
+                    phrases.text(session.type.localizationKey),
+                    phrases.text(session.difficulty.localizationKey),
+                    phrases.counted(session.exercises.count, "exercise")
+                ].joined(separator: " · "))
+                    .font(.subheadline)
+                    .foregroundColor(theme.secondaryText)
             }
-
-            Text(session.description)
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-                .lineLimit(2)
-
-            HStack {
-                Label("\(session.exercises.count) exercises", systemImage: "checkmark.circle")
-                    .font(.caption)
-                    .foregroundColor(.gray)
-
-                Spacer()
-
-                Label("\(session.estimatedDuration) min", systemImage: "clock")
-                    .font(.caption)
-                    .foregroundColor(.gray)
-            }
+            .multilineTextAlignment(.leading)
         }
-        .padding()
-        .background(Color.white)
-        .cornerRadius(15)
-        .shadow(color: Color.black.opacity(0.1), radius: 5)
+        .accessibilityElement(children: .combine)
+        .card()
+        .contentShape(Rectangle())
     }
 }
 
-// MARK: - Filter Chip
+// MARK: - Filters
 
-struct FilterChip: View {
-    let title: String
-    let isSelected: Bool
-    var color: Color = .blue
-    let action: () -> Void
+/// A row of choices, starting with "All".
+private struct FilterRow<Option: Hashable>: View {
+    @Environment(\.theme) private var theme
+
+    let options: [Option]
+    let title: (Option?) -> String
+    @Binding var selection: Option?
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.subheadline)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                chip(nil)
+                ForEach(options, id: \.self) { chip($0) }
+            }
+            .padding(1)
+        }
+    }
+
+    private func chip(_ option: Option?) -> some View {
+        let isSelected = selection == option
+        return Button {
+            selection = option
+        } label: {
+            Text(title(option))
+                .font(.body)
                 .fontWeight(isSelected ? .semibold : .regular)
+                .foregroundColor(isSelected ? theme.onAccent : theme.text)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(isSelected ? color : Color.gray.opacity(0.1))
-                .foregroundColor(isSelected ? .white : .primary)
-                .cornerRadius(20)
+                .frame(minHeight: 44)
+                .background(Capsule().fill(isSelected ? theme.accent : theme.card))
+                .overlay(Capsule().stroke(isSelected ? theme.accent : theme.border, lineWidth: 1))
+                .contentShape(Capsule())
         }
-    }
-}
-
-// MARK: - SessionType Extension
-
-extension SessionType: CaseIterable {
-    static var allCases: [SessionType] {
-        [.wordNaming, .sentenceCompletion, .comprehension, .repetition, .reading, .writing]
-    }
-}
-
-// MARK: - Difficulty Extension
-
-extension Difficulty: CaseIterable {
-    static var allCases: [Difficulty] {
-        [.beginner, .intermediate, .advanced]
-    }
-}
-
-extension Color {
-    init(_ colorName: String) {
-        switch colorName {
-        case "green": self = .green
-        case "orange": self = .orange
-        case "red": self = .red
-        case "blue": self = .blue
-        default: self = .gray
-        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -289,5 +190,6 @@ struct SessionsView_Previews: PreviewProvider {
             .environmentObject(AuthenticationManager())
             .environmentObject(APIClient())
             .environmentObject(LocalizationManager())
+            .environmentObject(SettingsStore.shared)
     }
 }

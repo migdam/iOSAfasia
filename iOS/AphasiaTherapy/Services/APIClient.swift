@@ -235,34 +235,6 @@ private extension ISO8601DateFormatter {
     }()
 }
 
-// MARK: - API Error
-
-enum APIError: LocalizedError {
-    case invalidURL
-    case invalidResponse
-    case httpError(statusCode: Int)
-    case unauthorized
-    case decodingError(Error)
-    case networkError(Error)
-
-    var errorDescription: String? {
-        switch self {
-        case .invalidURL:
-            return "Invalid URL"
-        case .invalidResponse:
-            return "Invalid response from server"
-        case .httpError(let statusCode):
-            return "HTTP error: \(statusCode)"
-        case .unauthorized:
-            return "Unauthorized. Please log in again."
-        case .decodingError(let error):
-            return "Failed to decode response: \(error.localizedDescription)"
-        case .networkError(let error):
-            return "Network error: \(error.localizedDescription)"
-        }
-    }
-}
-
 // MARK: - Health Response Models
 
 struct HealthResponse: Codable {

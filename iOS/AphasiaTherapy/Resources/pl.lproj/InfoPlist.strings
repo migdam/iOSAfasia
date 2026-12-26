@@ -1,0 +1,4 @@
+/* Nazwa pod ikoną oraz pytania systemu o zgodę */
+"CFBundleDisplayName" = "Terapia Afazji";
+"NSMicrophoneUsageDescription" = "Mikrofon pozwala odpowiadać głosem zamiast pisać.";
+"NSSpeechRecognitionUsageDescription" = "Rozpoznawanie mowy zamienia wypowiedziane słowo na tekst, żeby sprawdzić odpowiedź.";

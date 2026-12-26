@@ -1,0 +1,4 @@
+/* Name under the icon and the questions the system asks for permission */
+"CFBundleDisplayName" = "Aphasia Therapy";
+"NSMicrophoneUsageDescription" = "The microphone lets you answer by speaking instead of typing.";
+"NSSpeechRecognitionUsageDescription" = "Speech recognition turns the word you say into text, to check your answer.";

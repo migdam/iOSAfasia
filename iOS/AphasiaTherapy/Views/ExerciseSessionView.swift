@@ -2,734 +2,442 @@
 //  ExerciseSessionView.swift
 //  AphasiaTherapy
 //
-//  View for completing therapy session exercises.
+//  Runs a therapy session, one exercise at a time and full screen.
 //
 //  Designed around how aphasia is actually treated:
 //   - prompts and options can be read aloud (alexia / comprehension support),
-//   - answers are scored with tolerance for normal aphasic near-misses,
-//   - a graduated cueing hierarchy helps *elicit* the word before failure.
+//   - answers can be spoken, typed or judged by the person themselves,
+//   - after a mistake a cue appears and there is another attempt,
+//   - stopping halfway loses nothing.
 //
 
 import SwiftUI
 import UIKit
 
+/// A session that is shown full screen.
+struct ActiveSession: Identifiable {
+    let id = UUID()
+    let engine: SessionEngine
+
+    init(starting session: TherapySession) {
+        engine = SessionEngine(session: session)
+    }
+
+    init(resuming draft: SessionDraft) {
+        var engine = draft.engine
+        // The result of the last exercise has been seen already.
+        engine.advance()
+        self.engine = engine
+    }
+}
+
 struct ExerciseSessionView: View {
-    @EnvironmentObject var authManager: AuthenticationManager
-    @EnvironmentObject var apiClient: APIClient
-    @EnvironmentObject var localizationManager: LocalizationManager
-    @Environment(\.presentationMode) var presentationMode
+    @EnvironmentObject private var authManager: AuthenticationManager
+    @EnvironmentObject private var apiClient: APIClient
+    @EnvironmentObject private var localizationManager: LocalizationManager
+    @EnvironmentObject private var settings: SettingsStore
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.theme) private var theme
 
-    let session: TherapySession
+    @StateObject private var recognizer = SpeechRecognitionService()
+    @State private var engine: SessionEngine
+    @State private var stopwatch = Stopwatch()
+    @State private var isPrepared = false
+    @State private var isRecorded = false
+    @State private var isAskingToLeave = false
 
-    @State private var exercises: [Exercise] = []
-    @State private var currentExerciseIndex = 0
-    @State private var userAnswers: [String] = []
-    @State private var exerciseResults: [ExerciseAnswer] = []
-    @State private var startTime = Date()
-    @State private var exerciseStartTime = Date()
-    @State private var showResult = false
-    @State private var lastAccuracy: AnswerAccuracy = .incorrect
-    @State private var selectedAnswer = ""
-    @State private var isLoading = true
-    @State private var showCompletionView = false
+    // The answer being given:
+    @State private var answer = ""
+    @State private var spokenAnswer: SpokenAnswer?
+    @State private var isSelfChecking = false
+    /// When the result appeared. One press of Return must not skip it.
+    @State private var resultShownAt = Date.distantPast
 
-    // Cueing hierarchy state.
-    @State private var revealedCueCount = 0
-    @State private var totalCuesUsed = 0
+    init(_ active: ActiveSession) {
+        _engine = State(initialValue: active.engine)
+    }
+
+    private var session: TherapySession { engine.session }
+    private var phrases: Phrasebook { localizationManager.phrasebook }
 
     var body: some View {
-        ZStack {
-            if isLoading {
-                ProgressView()
-            } else if showCompletionView {
-                SessionCompletionView(
-                    session: session,
-                    results: exerciseResults,
-                    totalTime: Int(Date().timeIntervalSince(startTime)),
-                    cuesUsed: totalCuesUsed
-                )
-            } else if currentExerciseIndex < exercises.count {
-                VStack(spacing: 0) {
-                    // Progress bar
-                    ProgressBar(current: currentExerciseIndex + 1, total: exercises.count)
-                        .padding()
-
-                    ScrollView {
-                        VStack(spacing: 25) {
-                            // Exercise content
-                            ExerciseContentView(
-                                exercise: exercises[currentExerciseIndex],
-                                selectedAnswer: $selectedAnswer,
-                                showResult: showResult,
-                                accuracy: lastAccuracy,
-                                revealedCueCount: $revealedCueCount
-                            )
-
-                            // Action buttons
-                            VStack(spacing: 12) {
-                                if !showResult {
-                                    Button(action: checkAnswer) {
-                                        Text(localizationManager.localize("check_answer"))
-                                            .fontWeight(.semibold)
-                                            .frame(maxWidth: .infinity)
-                                            .padding()
-                                            .background(selectedAnswer.isEmpty ? Color.gray : Color.blue)
-                                            .foregroundColor(.white)
-                                            .cornerRadius(12)
-                                    }
-                                    .disabled(selectedAnswer.isEmpty)
-
-                                    Button(action: skipExercise) {
-                                        Text(localizationManager.localize("skip"))
-                                            .fontWeight(.semibold)
-                                            .frame(maxWidth: .infinity)
-                                            .padding()
-                                            .background(Color.gray.opacity(0.2))
-                                            .foregroundColor(.blue)
-                                            .cornerRadius(12)
-                                    }
-                                } else {
-                                    Button(action: nextExercise) {
-                                        Text(currentExerciseIndex < exercises.count - 1 ?
-                                             localizationManager.localize("next") :
-                                             localizationManager.localize("finish_session"))
-                                            .fontWeight(.semibold)
-                                            .frame(maxWidth: .infinity)
-                                            .padding()
-                                            .background(Color.blue)
-                                            .foregroundColor(.white)
-                                            .cornerRadius(12)
-                                    }
-                                }
-                            }
-                            .padding()
+        NavigationStack {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(theme.background.ignoresSafeArea())
+                .navigationTitle(session.name)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        if engine.phase != .finished {
+                            Button(phrases.text("leave_session"), action: leave)
+                                .accessibilityIdentifier("leave")
                         }
-                        .padding()
                     }
                 }
-            }
         }
-        .navigationTitle(session.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button(action: {
-                    SpeechService.shared.stop()
-                    presentationMode.wrappedValue.dismiss()
-                }) {
-                    Image(systemName: "xmark")
-                        .foregroundColor(.gray)
-                }
+        .task { await prepare() }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                stopwatch.resume()
+            } else {
+                stopwatch.pause()
             }
-        }
-        .onAppear {
-            loadExercises()
         }
         .onDisappear {
             SpeechService.shared.stop()
+            recognizer.cancel()
+        }
+        .alert(phrases.text("leave_question"), isPresented: $isAskingToLeave) {
+            Button(phrases.text("leave_confirm"), role: .destructive, action: close)
+            Button(phrases.text("cancel"), role: .cancel) {}
+        } message: {
+            Text(phrases.text("leave_desc"))
         }
     }
 
-    private func loadExercises() {
-        guard let token = authManager.authToken else {
-            // Guest / offline → use the exercises the session already carries.
-            useEmbeddedExercises()
-            return
+    @ViewBuilder
+    private var content: some View {
+        if !isPrepared {
+            ProgressView()
+        } else if let exercise = engine.exercise {
+            exerciseScreen(exercise)
+        } else {
+            SessionCompletionView(engine: engine, onClose: close)
         }
+    }
 
-        Task {
-            do {
-                let loadedExercises = try await apiClient.getSessionExercises(
-                    token: token,
-                    sessionId: session.id
-                )
+    // MARK: - Exercise
 
-                await MainActor.run {
-                    self.exercises = loadedExercises
-                    self.userAnswers = Array(repeating: "", count: loadedExercises.count)
-                    self.isLoading = false
-                    self.startTime = Date()
-                    self.exerciseStartTime = Date()
+    private func exerciseScreen(_ exercise: Exercise) -> some View {
+        let cues = engine.cues(phrasebook: localizationManager.contentPhrasebook(for: session.language))
+        return ScrollViewReader { scroll in
+            ScrollView {
+                VStack(spacing: 16) {
+                    SessionProgressBar(current: engine.index + 1, total: session.exercises.count)
+
+                    ExercisePromptView(
+                        exercise: exercise,
+                        skill: exercise.skill ?? session.type,
+                        language: session.language,
+                        showsText: showsPromptText(of: exercise)
+                    )
+
+                    // The result, or what helps with the next attempt, sits right above
+                    // the answer, where it is seen.
+                    VStack(spacing: 16) {
+                        if engine.phase == .feedback {
+                            AnswerFeedbackView(exercise: exercise, accuracy: engine.lastAccuracy ?? .incorrect)
+                        } else {
+                            if engine.isRetrying { RetryBanner(isChoice: exercise.isChoice) }
+                            RevealedCuesView(cues: Array(cues.prefix(engine.revealedCueCount)), language: session.language)
+                        }
+                    }
+                    .id(Self.helpAnchor)
+
+                    answerArea(for: exercise)
+
+                    if engine.phase == .answering, engine.revealedCueCount < cues.count, !recognizer.isActive {
+                        Button(action: revealCue) {
+                            Label(phrases.text("need_hint"), systemImage: "lightbulb.fill")
+                        }
+                        .buttonStyle(.secondary)
+                        .accessibilityIdentifier("hint")
+                    }
                 }
-            } catch {
-                print("Error loading exercises: \(error)")
-                await MainActor.run { self.useEmbeddedExercises() }
+                .padding(16)
+                .readableWidth()
+            }
+            .onChange(of: engine.revealedCueCount) { _ in showHelp(scroll) }
+            .onChange(of: engine.phase) { _ in showHelp(scroll) }
+        }
+        // A new exercise starts at the top, with a fresh answer field.
+        .id(engine.index)
+        .safeAreaInset(edge: .bottom) { actionBar }
+    }
+
+    private static let helpAnchor = "help"
+
+    private func showHelp(_ scroll: ScrollViewProxy) {
+        withAnimation { scroll.scrollTo(Self.helpAnchor, anchor: .bottom) }
+    }
+
+    @ViewBuilder
+    private func answerArea(for exercise: Exercise) -> some View {
+        if exercise.isChoice {
+            AnswerChoicesView(
+                exercise: exercise,
+                language: session.language,
+                eliminated: engine.eliminatedOptions,
+                isFinished: engine.phase == .feedback,
+                selection: $answer
+            )
+        } else if engine.phase == .answering {
+            if isSelfChecking {
+                SelfCheckView(
+                    answer: exercise.correctAnswer ?? "",
+                    onListen: { speakAnswer(of: exercise) },
+                    onRate: rateOwnAnswer
+                )
+            } else {
+                ProducedAnswerView(
+                    recognizer: recognizer,
+                    allowsTyping: !exercise.isRepetition(in: session),
+                    allowsVoice: SpeechRecognitionService.isSupported(for: session.language),
+                    spokenAnswer: spokenAnswer,
+                    answer: $answer,
+                    onSpeak: { listen(for: exercise) },
+                    onSubmit: { submit(answer) },
+                    onSelfCheck: { startSelfCheck(of: exercise) }
+                )
             }
         }
     }
 
-    /// Falls back to the exercises embedded in the session (sample/offline content).
-    private func useEmbeddedExercises() {
-        self.exercises = session.exercises
-        self.userAnswers = Array(repeating: "", count: session.exercises.count)
-        self.isLoading = false
-        self.startTime = Date()
-        self.exerciseStartTime = Date()
+    private var actionBar: some View {
+        HStack(spacing: 12) {
+            if engine.phase == .feedback {
+                Button(phrases.text(engine.isLastExercise ? "finish_session" : "next"), action: next)
+                    .buttonStyle(.primary)
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("next")
+            } else {
+                Button(phrases.text("skip"), action: skip)
+                    .buttonStyle(.secondary)
+                    .accessibilityIdentifier("skip")
+                if !isSelfChecking, engine.exercise?.isChoice == true || !answer.isEmpty {
+                    Button(phrases.text("check_answer")) { submit(answer) }
+                        .buttonStyle(.primary)
+                        .disabled(answer.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .keyboardShortcut(.defaultAction)
+                        .accessibilityIdentifier("check")
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .readableWidth()
+        .background(theme.background.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Divider() }
     }
 
-    private func checkAnswer() {
-        let currentExercise = exercises[currentExerciseIndex]
-        let timeSpent = Int(Date().timeIntervalSince(exerciseStartTime))
+    /// In a listening task the text would take away what is being practiced, so it
+    /// appears only as a cue, with the result, or when nothing can be read aloud.
+    private func showsPromptText(of exercise: Exercise) -> Bool {
+        guard exercise.isAudioFirst else { return true }
+        return engine.phase == .feedback
+            || engine.cues().prefix(engine.revealedCueCount).contains { $0.kind == .writtenPrompt }
+            || !SpeechService.shared.canSpeak(session.language)
+    }
 
-        // Tolerant scoring: credit exact matches, self-corrections and near-misses.
-        if let target = currentExercise.correctAnswer, !target.isEmpty {
-            lastAccuracy = AnswerEvaluator.evaluate(selectedAnswer, against: target)
+    // MARK: - Starting
+
+    private func prepare() async {
+        guard !isPrepared else { return }
+        // Sessions from the server may arrive without their exercises.
+        if let token = authManager.authToken, engine.responses.isEmpty, !SampleContent.isBuiltIn(session),
+           let exercises = try? await apiClient.getSessionExercises(token: token, sessionId: session.id),
+           !exercises.isEmpty {
+            var complete = session
+            complete.exercises = exercises
+            engine = SessionEngine(session: complete)
+        }
+        isPrepared = true
+        startExercise()
+    }
+
+    private func startExercise() {
+        answer = ""
+        spokenAnswer = nil
+        isSelfChecking = false
+        guard let exercise = engine.exercise else {
+            recordSession()
+            return
+        }
+        stopwatch.restart()
+
+        let skill = exercise.skill ?? session.type
+        let needsSound = exercise.isAudioFirst || skill == .repetition
+        // Reading aloud would do the work in a reading task.
+        // With VoiceOver on, two voices would speak at once.
+        let readsAlong = settings.preferences.autoReadAloud && skill != .reading && !UIAccessibility.isVoiceOverRunning
+        if needsSound || readsAlong {
+            SpeechService.shared.speak(exercise.prompt, languageCode: session.language, delay: 0.4)
+        }
+    }
+
+    // MARK: - Answering
+
+    private func submit(_ text: String, isSpoken: Bool = false) {
+        guard engine.phase == .answering, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        hideKeyboard()
+        recognizer.cancel()
+        spokenAnswer = isSpoken ? .heard(text) : nil
+        let accuracy = engine.submit(text, timeSpent: stopwatch.seconds())
+        FeedbackService.shared.answered(accuracy)
+        answer = engine.phase == .feedback ? text : ""
+
+        if engine.phase == .feedback {
+            finishExercise(accuracy)
         } else {
-            // No answer key (e.g. open production) — credit any genuine attempt.
-            lastAccuracy = selectedAnswer.trimmingCharacters(in: .whitespaces).isEmpty ? .incorrect : .approximate
+            announce(phrases.text(engine.exercise?.isChoice == true ? "try_another" : "try_with_hint"))
         }
-
-        let result = ExerciseAnswer(
-            exerciseId: currentExercise.id,
-            userAnswer: selectedAnswer,
-            isCorrect: lastAccuracy.isCredited,
-            timeSpent: timeSpent
-        )
-        exerciseResults.append(result)
-        showResult = true
-
-        // After an error, advance one step in the cueing hierarchy.
-        if lastAccuracy == .incorrect {
-            let cueCount = CueGenerator.cues(for: currentExercise).count
-            if revealedCueCount < cueCount { revealedCueCount += 1 }
-        }
-
-        // Haptic feedback
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(lastAccuracy == .incorrect ? .error : .success)
     }
 
-    private func nextExercise() {
+    private func listen(for exercise: Exercise) {
+        spokenAnswer = nil
+        answer = ""
+        recognizer.start(
+            language: session.language,
+            expected: [exercise.correctAnswer].compactMap { $0 } + (exercise.acceptedAnswers ?? []),
+            isExpected: { readings in
+                AnswerEvaluator.best(of: readings, for: exercise, language: session.language).accuracy == .correct
+            },
+            onResult: { readings in
+                guard engine.exercise?.id == exercise.id, engine.phase == .answering else { return }
+                guard !readings.isEmpty else {
+                    // Silence is not a wrong answer.
+                    spokenAnswer = .nothing
+                    return
+                }
+                let best = AnswerEvaluator.best(of: readings, for: exercise, language: session.language)
+                submit(best.text, isSpoken: true)
+            }
+        )
+    }
+
+    private func startSelfCheck(of exercise: Exercise) {
+        hideKeyboard()
+        recognizer.cancel()
+        isSelfChecking = true
+        speakAnswer(of: exercise)
+    }
+
+    private func rateOwnAnswer(_ accuracy: AnswerAccuracy) {
         SpeechService.shared.stop()
-        totalCuesUsed += revealedCueCount
-        revealedCueCount = 0
+        engine.rateOwnAnswer(accuracy, timeSpent: stopwatch.seconds())
+        FeedbackService.shared.answered(accuracy)
+        isSelfChecking = false
+        finishExercise(accuracy, isAnswerKnown: true)
+    }
 
-        if currentExerciseIndex < exercises.count - 1 {
-            currentExerciseIndex += 1
-            selectedAnswer = ""
-            showResult = false
-            exerciseStartTime = Date()
-        } else {
-            completeSession()
+    private func revealCue() {
+        guard let cue = engine.revealNextCue() else { return }
+        // These cues only work when heard.
+        if [.wholeWord, .spokenPrompt, .slowModel].contains(cue.kind), let spoken = cue.spoken {
+            SpeechService.shared.speak(spoken, languageCode: session.language, slower: cue.kind == .slowModel)
         }
     }
 
-    private func skipExercise() {
-        let timeSpent = Int(Date().timeIntervalSince(exerciseStartTime))
-        let currentExercise = exercises[currentExerciseIndex]
-
-        let result = ExerciseAnswer(
-            exerciseId: currentExercise.id,
-            userAnswer: "",
-            isCorrect: false,
-            timeSpent: timeSpent
-        )
-
-        exerciseResults.append(result)
-        nextExercise()
+    private func finishExercise(_ accuracy: AnswerAccuracy, isAnswerKnown: Bool = false) {
+        resultShownAt = Date()
+        recordExercise()
+        let result = phrases.text(accuracy.localizationKey)
+        guard accuracy != .correct, !isAnswerKnown, let exercise = engine.exercise,
+              let correct = exercise.correctAnswer else {
+            announce(result)
+            return
+        }
+        announce("\(result) \(phrases.fill("answer_is", ["answer": correct]))")
+        // Let the right word be the last thing heard.
+        if !UIAccessibility.isVoiceOverRunning {
+            SpeechService.shared.speak(correct, languageCode: session.language, delay: 0.7)
+        }
     }
 
-    private func completeSession() {
-        let totalTime = Int(Date().timeIntervalSince(startTime))
-        let correctAnswers = exerciseResults.filter { $0.isCorrect }.count
-        let score = exercises.isEmpty ? 0 : Double(correctAnswers) / Double(exercises.count) * 100
+    private func speakAnswer(of exercise: Exercise) {
+        SpeechService.shared.speak(exercise.correctAnswer ?? "", languageCode: session.language)
+    }
 
-        guard let token = authManager.authToken else {
-            // Guest / offline → store progress locally so Home and Progress update.
+    private func announce(_ text: String) {
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+
+    // MARK: - Moving on
+
+    private func next() {
+        guard Date().timeIntervalSince(resultShownAt) > 0.4 else { return }
+        SpeechService.shared.stop()
+        engine.advance()
+        startExercise()
+    }
+
+    private func skip() {
+        SpeechService.shared.stop()
+        recognizer.cancel()
+        hideKeyboard()
+        engine.skip(timeSpent: stopwatch.seconds())
+        recordExercise()
+        startExercise()
+    }
+
+    private func leave() {
+        if settings.preferences.autoSave || engine.responses.isEmpty {
+            close()
+        } else {
+            isAskingToLeave = true
+        }
+    }
+
+    private func close() {
+        dismiss()
+    }
+
+    // MARK: - Recording
+
+    private func recordExercise() {
+        guard let response = engine.responses.last,
+              let exercise = session.exercises.first(where: { $0.id == response.exerciseId }) else { return }
+        if exercise.skill != nil {
+            PracticeStore.shared.record(response.outcome, for: exercise, language: session.language)
+        }
+        if settings.preferences.autoSave {
+            SessionDraftStore.shared.save(engine)
+        }
+    }
+
+    private func recordSession() {
+        guard !isRecorded, !engine.responses.isEmpty else { return }
+        isRecorded = true
+        SessionDraftStore.shared.clear()
+        if session.id == PracticePlanner.dailySessionId(language: session.language) {
+            PracticeStore.shared.markDailyPracticeDone()
+        }
+
+        if let token = authManager.authToken, let userId = authManager.currentUser?.id, !SampleContent.isBuiltIn(session) {
+            // Stored first and removed once sent, so it survives a lost connection.
+            PendingProgressQueue.shared.add(engine.submission, userId: userId)
+            Task { await apiClient.sendPendingProgress(userId: userId, token: token) }
+        } else {
             LocalProgressStore.shared.record(
                 sessionName: session.name,
-                score: score,
-                timeSpent: totalTime,
-                exercisesCompleted: exerciseResults.count
+                type: session.type,
+                score: engine.score,
+                timeSpent: engine.activeSeconds,
+                exercisesCompleted: engine.responses.count
             )
-            showCompletionView = true
-            return
-        }
-
-        let progressSubmission = ProgressSubmission(
-            sessionId: session.id,
-            score: score,
-            completedExercises: exercises.count,
-            totalExercises: exercises.count,
-            timeSpent: totalTime,
-            answers: exerciseResults
-        )
-
-        Task {
-            do {
-                _ = try await apiClient.submitSessionProgress(
-                    token: token,
-                    sessionId: session.id,
-                    progress: progressSubmission
-                )
-
-                await MainActor.run {
-                    showCompletionView = true
-                }
-            } catch {
-                print("Error submitting progress: \(error)")
-                await MainActor.run { self.showCompletionView = true }
-            }
         }
     }
 }
 
-// MARK: - Progress Bar
-
-struct ProgressBar: View {
-    let current: Int
-    let total: Int
-
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack {
-                Text("Question \(current) of \(total)")
-                    .font(.subheadline)
-                    .foregroundColor(.gray)
-
-                Spacer()
-
-                Text("\(Int(Double(current) / Double(total) * 100))%")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.blue)
-            }
-
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    Rectangle()
-                        .fill(Color.gray.opacity(0.2))
-                        .frame(height: 8)
-                        .cornerRadius(4)
-
-                    Rectangle()
-                        .fill(Color.blue)
-                        .frame(width: geometry.size.width * (Double(current) / Double(total)), height: 8)
-                        .cornerRadius(4)
-                        .animation(.easeInOut, value: current)
-                }
-            }
-            .frame(height: 8)
-        }
-    }
-}
-
-// MARK: - Exercise Content View
-
-struct ExerciseContentView: View {
-    @EnvironmentObject var localizationManager: LocalizationManager
-
-    let exercise: Exercise
-    @Binding var selectedAnswer: String
-    let showResult: Bool
-    let accuracy: AnswerAccuracy
-    @Binding var revealedCueCount: Int
-
-    private var languageCode: String { localizationManager.currentLanguage.rawValue }
-    private var cues: [Cue] { CueGenerator.cues(for: exercise) }
-    private var revealedCues: [Cue] { Array(cues.prefix(revealedCueCount)) }
-
-    var body: some View {
-        VStack(spacing: 25) {
-            // Exercise prompt (with read-aloud)
-            VStack(alignment: .leading, spacing: 15) {
-                HStack {
-                    Text(localizationManager.localize("question"))
-                        .font(.headline)
-                        .foregroundColor(.gray)
-
-                    Spacer()
-
-                    Button {
-                        SpeechService.shared.speak(exercise.prompt, languageCode: languageCode)
-                    } label: {
-                        Label(localizationManager.localize("listen"), systemImage: "speaker.wave.2.fill")
-                            .font(.subheadline)
-                    }
-                }
-
-                Text(exercise.prompt)
-                    .font(.title3)
-                    .fontWeight(.medium)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-            .background(Color.blue.opacity(0.05))
-            .cornerRadius(12)
-
-            // Exercise image (if available)
-            if let imageURL = exercise.imageURL {
-                AsyncImage(url: URL(string: imageURL)) { image in
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(maxHeight: 200)
-                        .cornerRadius(12)
-                } placeholder: {
-                    Rectangle()
-                        .fill(Color.gray.opacity(0.2))
-                        .frame(height: 200)
-                        .cornerRadius(12)
-                        .overlay(
-                            ProgressView()
-                        )
-                }
-            }
-
-            // Answer options
-            if let options = exercise.options {
-                VStack(spacing: 12) {
-                    ForEach(options, id: \.self) { option in
-                        AnswerOptionButton(
-                            text: option,
-                            isSelected: selectedAnswer == option,
-                            showResult: showResult,
-                            isCorrect: option == exercise.correctAnswer,
-                            languageCode: languageCode,
-                            action: {
-                                if !showResult {
-                                    selectedAnswer = option
-                                }
-                            }
-                        )
-                    }
-                }
-            } else {
-                // Text input for fill-in-blank
-                TextField(localizationManager.localize("your_answer"), text: $selectedAnswer)
-                    .textFieldStyle(RoundedTextFieldStyle())
-                    .disabled(showResult)
-            }
-
-            // Result feedback (Correct / Almost / Incorrect)
-            if showResult {
-                HStack(spacing: 12) {
-                    Image(systemName: feedbackIcon)
-                        .font(.title2)
-                        .foregroundColor(feedbackColor)
-
-                    Text(feedbackText)
-                        .font(.headline)
-                        .foregroundColor(feedbackColor)
-
-                    Spacer()
-                }
-                .padding()
-                .background(feedbackColor.opacity(0.1))
-                .cornerRadius(12)
-            }
-
-            // Cueing hierarchy — available on demand, before failing.
-            if !cues.isEmpty {
-                cuePanel
-            }
-        }
-    }
-
-    // MARK: Cue panel
-
-    private var cuePanel: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(revealedCues) { cue in
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "lightbulb.fill")
-                        .foregroundColor(.orange)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(cue.label)
-                            .font(.caption)
-                            .fontWeight(.semibold)
-                            .foregroundColor(.orange)
-                        Text(cue.text)
-                            .font(.subheadline)
-                            .foregroundColor(.primary)
-                    }
-
-                    Spacer()
-
-                    if cue.speakable {
-                        Button {
-                            SpeechService.shared.speak(spokenText(for: cue), languageCode: languageCode)
-                        } label: {
-                            Image(systemName: "speaker.wave.2.fill")
-                                .foregroundColor(.blue)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(10)
-                .background(Color.orange.opacity(0.08))
-                .cornerRadius(10)
-            }
-
-            if revealedCueCount < cues.count {
-                Button {
-                    revealedCueCount += 1
-                    let revealed = cues[revealedCueCount - 1]
-                    if revealed.kind == .wholeWord {
-                        SpeechService.shared.speak(spokenText(for: revealed), languageCode: languageCode)
-                    }
-                } label: {
-                    HStack {
-                        Image(systemName: "lightbulb")
-                        Text(localizationManager.localize("need_hint"))
-                            .fontWeight(.semibold)
-                    }
-                    .foregroundColor(.orange)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.orange.opacity(0.12))
-                    .cornerRadius(12)
-                }
-            }
-        }
-    }
-
-    private func spokenText(for cue: Cue) -> String {
-        switch cue.kind {
-        case .wholeWord: return exercise.correctAnswer ?? cue.text
-        default: return cue.text
-        }
-    }
-
-    // MARK: Feedback styling
-
-    private var feedbackColor: Color {
-        switch accuracy {
-        case .correct: return .green
-        case .approximate: return .blue
-        case .incorrect: return .red
-        }
-    }
-
-    private var feedbackIcon: String {
-        switch accuracy {
-        case .correct: return "checkmark.circle.fill"
-        case .approximate: return "checkmark.circle"
-        case .incorrect: return "xmark.circle.fill"
-        }
-    }
-
-    private var feedbackText: String {
-        switch accuracy {
-        case .correct: return localizationManager.localize("correct")
-        case .approximate: return localizationManager.localize("almost")
-        case .incorrect: return localizationManager.localize("incorrect")
-        }
-    }
-}
-
-// MARK: - Answer Option Button
-
-struct AnswerOptionButton: View {
-    let text: String
-    let isSelected: Bool
-    let showResult: Bool
-    let isCorrect: Bool
-    let languageCode: String
-    let action: () -> Void
-
-    var body: some View {
-        HStack {
-            Text(text)
-                .font(.body)
-                .foregroundColor(textColor)
-
-            Spacer()
-
-            if showResult && isCorrect {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundColor(.green)
-            } else if showResult && isSelected && !isCorrect {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundColor(.red)
-            }
-
-            // Per-option read-aloud
-            Button {
-                SpeechService.shared.speak(text, languageCode: languageCode)
-            } label: {
-                Image(systemName: "speaker.wave.2.fill")
-                    .foregroundColor(.blue)
-            }
-            .buttonStyle(.plain)
-        }
-        .padding()
-        .background(backgroundColor)
-        .cornerRadius(12)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(borderColor, lineWidth: 2)
-        )
-        .contentShape(Rectangle())
-        .onTapGesture {
-            if !showResult { action() }
-        }
-    }
-
-    private var backgroundColor: Color {
-        if showResult && isCorrect {
-            return Color.green.opacity(0.1)
-        } else if showResult && isSelected && !isCorrect {
-            return Color.red.opacity(0.1)
-        } else if isSelected {
-            return Color.blue.opacity(0.1)
-        }
-        return Color.white
-    }
-
-    private var borderColor: Color {
-        if showResult && isCorrect {
-            return .green
-        } else if showResult && isSelected && !isCorrect {
-            return .red
-        } else if isSelected {
-            return .blue
-        }
-        return Color.gray.opacity(0.3)
-    }
-
-    private var textColor: Color {
-        if showResult && isCorrect {
-            return .green
-        } else if showResult && isSelected && !isCorrect {
-            return .red
-        }
-        return .primary
-    }
-}
-
-// MARK: - Session Completion View
-
-struct SessionCompletionView: View {
-    @EnvironmentObject var localizationManager: LocalizationManager
-    @Environment(\.presentationMode) var presentationMode
-
-    let session: TherapySession
-    let results: [ExerciseAnswer]
-    let totalTime: Int
-    let cuesUsed: Int
-
-    var body: some View {
-        VStack(spacing: 30) {
-            Spacer()
-
-            // Success icon
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 80))
-                .foregroundColor(.green)
-
-            Text(localizationManager.localize("session_complete"))
-                .font(.title)
-                .fontWeight(.bold)
-
-            // Statistics
-            VStack(spacing: 20) {
-                StatRow(
-                    title: localizationManager.localize("your_score"),
-                    value: "\(Int(scorePercentage))%",
-                    color: .blue
-                )
-
-                StatRow(
-                    title: localizationManager.localize("correct_answers"),
-                    value: "\(correctCount) / \(results.count)",
-                    color: .green
-                )
-
-                StatRow(
-                    title: localizationManager.localize("time_taken"),
-                    value: formatTime(totalTime),
-                    color: .orange
-                )
-
-                if cuesUsed > 0 {
-                    StatRow(
-                        title: localizationManager.localize("hints_used"),
-                        value: "\(cuesUsed)",
-                        color: .purple
-                    )
-                }
-            }
-            .padding()
-            .background(Color.gray.opacity(0.1))
-            .cornerRadius(15)
-            .padding(.horizontal)
-
-            Spacer()
-
-            // Actions
-            VStack(spacing: 12) {
-                Button(action: { presentationMode.wrappedValue.dismiss() }) {
-                    Text(localizationManager.localize("back_to_home"))
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.blue)
-                        .foregroundColor(.white)
-                        .cornerRadius(12)
-                }
-            }
-            .padding()
-        }
-        .padding()
-    }
-
-    private var correctCount: Int {
-        results.filter { $0.isCorrect }.count
-    }
-
-    private var scorePercentage: Double {
-        guard !results.isEmpty else { return 0 }
-        return (Double(correctCount) / Double(results.count)) * 100
-    }
-
-    private func formatTime(_ seconds: Int) -> String {
-        let minutes = seconds / 60
-        let remainingSeconds = seconds % 60
-        return String(format: "%d:%02d", minutes, remainingSeconds)
-    }
-}
-
-struct StatRow: View {
-    let title: String
-    let value: String
-    let color: Color
-
-    var body: some View {
-        HStack {
-            Text(title)
-                .font(.headline)
-                .foregroundColor(.gray)
-
-            Spacer()
-
-            Text(value)
-                .font(.title3)
-                .fontWeight(.bold)
-                .foregroundColor(color)
+extension AnswerAccuracy {
+    /// Key of the text shown as the result.
+    var localizationKey: String {
+        switch self {
+        case .correct: return "correct"
+        case .approximate: return "almost"
+        case .incorrect: return "incorrect"
         }
     }
 }
 
 struct ExerciseSessionView_Previews: PreviewProvider {
     static var previews: some View {
-        let sampleSession = TherapySession(
-            id: "1",
-            name: "Sample Session",
-            description: "A sample therapy session",
-            type: .wordNaming,
-            difficulty: .beginner,
-            exercises: [],
-            estimatedDuration: 10,
-            language: "en",
-            imageURL: nil
-        )
-
-        ExerciseSessionView(session: sampleSession)
+        ExerciseSessionView(ActiveSession(starting: SampleContent.sessions(language: "pl")[0]))
             .environmentObject(AuthenticationManager())
             .environmentObject(APIClient())
             .environmentObject(LocalizationManager())
+            .environmentObject(SettingsStore.shared)
     }
 }

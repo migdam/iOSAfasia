@@ -28,6 +28,28 @@
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES">
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "7A0000000000000000000002"
+               BuildableName = "AphasiaTherapyTests.xctest"
+               BlueprintName = "AphasiaTherapyTests"
+               ReferencedContainer = "container:AphasiaTherapy.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "7A0000000000000000000003"
+               BuildableName = "AphasiaTherapyUITests.xctest"
+               BlueprintName = "AphasiaTherapyUITests"
+               ReferencedContainer = "container:AphasiaTherapy.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

@@ -8,36 +8,29 @@
 import SwiftUI
 
 struct MainTabView: View {
-    @EnvironmentObject var localizationManager: LocalizationManager
-    @State private var selectedTab = 0
+    enum Tab { case home, sessions, progress, settings }
+
+    @EnvironmentObject private var localizationManager: LocalizationManager
+    @State private var selectedTab = Tab.home
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            HomeView()
-                .tabItem {
-                    Label(localizationManager.localize("home"), systemImage: "house.fill")
-                }
-                .tag(0)
+            HomeView(onBrowse: { selectedTab = .sessions })
+                .tabItem { Label(localizationManager.localize("home"), systemImage: "house.fill") }
+                .tag(Tab.home)
 
             SessionsView()
-                .tabItem {
-                    Label(localizationManager.localize("sessions"), systemImage: "list.bullet.rectangle")
-                }
-                .tag(1)
+                .tabItem { Label(localizationManager.localize("sessions"), systemImage: "list.bullet.rectangle") }
+                .tag(Tab.sessions)
 
             ProgressDashboardView()
-                .tabItem {
-                    Label(localizationManager.localize("progress"), systemImage: "chart.line.uptrend.xyaxis")
-                }
-                .tag(2)
+                .tabItem { Label(localizationManager.localize("progress"), systemImage: "chart.line.uptrend.xyaxis") }
+                .tag(Tab.progress)
 
-            ProfileView()
-                .tabItem {
-                    Label(localizationManager.localize("profile"), systemImage: "person.fill")
-                }
-                .tag(3)
+            SettingsView()
+                .tabItem { Label(localizationManager.localize("profile"), systemImage: "gearshape.fill") }
+                .tag(Tab.settings)
         }
-        .accentColor(.blue)
     }
 }
 
@@ -47,5 +40,6 @@ struct MainTabView_Previews: PreviewProvider {
             .environmentObject(AuthenticationManager())
             .environmentObject(APIClient())
             .environmentObject(LocalizationManager())
+            .environmentObject(SettingsStore.shared)
     }
 }
