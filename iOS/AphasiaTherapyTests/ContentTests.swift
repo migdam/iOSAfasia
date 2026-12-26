@@ -191,7 +191,7 @@ final class ContentTests: XCTestCase {
     func testSyllablesOfThePhrases() {
         let expected: [String: [Int]] = [
             "en": [1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, /**/ 1, 1, 2, 1, 2, 1, 3, 4, 3, 4, 3, 4, 8, 6, 5, 6, 5, 7],
-            "pl": [1, 3, 1, 2, 1, 2, 2, 2, 2, 4, 2, 2, /**/ 1, 1, 2, 2, 3, 2, 3, 4, 3, 4, 5, 5, 7, 8, 5, 6, 6, 7]
+            "pl": [1, 3, 1, 2, 1, 2, 2, 2, 2, 4, 2, 2, /**/ 1, 1, 2, 2, 3, 3, 3, 4, 3, 4, 5, 5, 7, 8, 5, 6, 6, 7]
         ]
         for language in languages {
             let phrases = (WordBank.completions(language: language) + WordBank.repetitions(language: language)).map(\.answer)

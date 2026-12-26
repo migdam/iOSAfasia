@@ -193,6 +193,27 @@ final class AppTests: XCTestCase {
         }
     }
 
+    // MARK: Days
+
+    func testTheNextMorningIsANewDayEvenIfTheAppStayedOpen() throws {
+        let notifications = NotificationCenter()
+        let evening = try XCTUnwrap(DateComponents(calendar: .current, year: 2026, month: 3, day: 3, hour: 23).date)
+        var now = evening
+        let clock = DayClock(notifications: notifications, now: { now })
+        func expectNewDay(after change: Notification.Name, _ line: UInt = #line) {
+            notifications.post(name: change, object: nil)
+            let delivered = expectation(description: "delivered on the main thread")
+            DispatchQueue.main.async { delivered.fulfill() }
+            wait(for: [delivered], timeout: 10)
+            XCTAssertEqual(clock.today, Calendar.current.startOfDay(for: now), line: line)
+        }
+        expectNewDay(after: UIApplication.didBecomeActiveNotification)
+        now = evening.addingTimeInterval(10 * 3600)
+        expectNewDay(after: UIApplication.didBecomeActiveNotification)
+        now = evening.addingTimeInterval(34 * 3600)
+        expectNewDay(after: .NSCalendarDayChanged)
+    }
+
     func testTimeRanges() {
         let now = Date()
         func daysAgo(_ days: Double) -> Date { now.addingTimeInterval(-days * 86_400) }

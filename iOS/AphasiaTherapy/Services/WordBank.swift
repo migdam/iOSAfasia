@@ -200,7 +200,7 @@ enum WordBank {
         repetition("water", .beginner, "Water."),
         repetition("please", .beginner, "Please."),
         repetition("thanks", .beginner, "Thank you."),
-        repetition("help", .beginner, "Help."),
+        repetition("help", .beginner, "Help!"),
 
         repetition("morning", .intermediate, "Good morning."),
         repetition("bye", .intermediate, "See you later."),
@@ -251,7 +251,7 @@ enum WordBank {
         "penguin": ("pingwin", [], "To ptak.", "Nie lata, ale świetnie pływa. Żyje na lodzie."),
         "octopus": ("ośmiornica", [], "Żyje w morzu.", "Ma osiem ramion."),
         "strawberry": ("truskawka", [], "To owoc.", "Jest mała i czerwona, z drobnymi pestkami na wierzchu."),
-        "pineapple": ("ananas", [], "To owoc.", "Ma kolczastą skórę i pióropusz z liści."),
+        "pineapple": ("ananas", [], "To owoc.", "Ma kolczastą skórkę i pióropusz z liści."),
         "watermelon": ("arbuz", [], "To owoc.", "Jest duży, z wierzchu zielony, a w środku czerwony i soczysty."),
         "grapes": ("winogrona", ["winogrono", "kiść winogron"], "To owoce.", "Rosną w kiściach. Suszone to rodzynki."),
         "toothbrush": ("szczoteczka", ["szczotka", "szczoteczka do zębów"], "Leży w łazience.", "Czyści się nią zęby."),
@@ -295,7 +295,7 @@ enum WordBank {
         repetition("water", .beginner, "Woda."),
         repetition("please", .beginner, "Proszę."),
         repetition("thanks", .beginner, "Dziękuję."),
-        repetition("help", .beginner, "Pomoc."),
+        repetition("help", .beginner, "Pomocy!"),
 
         repetition("morning", .intermediate, "Dzień dobry."),
         repetition("bye", .intermediate, "Do widzenia."),

@@ -34,6 +34,7 @@
 		BF0000000000000000000017 /* SpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000017 /* SpeechService.swift */; };
 		BF0000000000000000000018 /* TherapyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000018 /* TherapyEngine.swift */; };
 		BF0000000000000000000019 /* LocalContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000019 /* LocalContent.swift */; };
+		BF0000000000000000000060 /* DayClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000060 /* DayClock.swift */; };
 		BF0000000000000000000021 /* FeedbackService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000021 /* FeedbackService.swift */; };
 		BF0000000000000000000022 /* Phonology.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000022 /* Phonology.swift */; };
 		BF0000000000000000000023 /* PracticePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000023 /* PracticePlanner.swift */; };
@@ -109,6 +110,7 @@
 		FE0000000000000000000017 /* SpeechService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechService.swift; sourceTree = "<group>"; };
 		FE0000000000000000000018 /* TherapyEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TherapyEngine.swift; sourceTree = "<group>"; };
 		FE0000000000000000000019 /* LocalContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalContent.swift; sourceTree = "<group>"; };
+		FE0000000000000000000060 /* DayClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayClock.swift; sourceTree = "<group>"; };
 		FE0000000000000000000021 /* FeedbackService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackService.swift; sourceTree = "<group>"; };
 		FE0000000000000000000022 /* Phonology.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phonology.swift; sourceTree = "<group>"; };
 		FE0000000000000000000023 /* PracticePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticePlanner.swift; sourceTree = "<group>"; };
@@ -238,6 +240,7 @@
 				FE0000000000000000000017 /* SpeechService.swift */,
 				FE0000000000000000000018 /* TherapyEngine.swift */,
 				FE0000000000000000000019 /* LocalContent.swift */,
+				FE0000000000000000000060 /* DayClock.swift */,
 				FE0000000000000000000021 /* FeedbackService.swift */,
 				FE0000000000000000000022 /* Phonology.swift */,
 				FE0000000000000000000023 /* PracticePlanner.swift */,
@@ -466,6 +469,7 @@
 				BF0000000000000000000017 /* SpeechService.swift in Sources */,
 				BF0000000000000000000018 /* TherapyEngine.swift in Sources */,
 				BF0000000000000000000019 /* LocalContent.swift in Sources */,
+				BF0000000000000000000060 /* DayClock.swift in Sources */,
 				BF0000000000000000000021 /* FeedbackService.swift in Sources */,
 				BF0000000000000000000022 /* Phonology.swift in Sources */,
 				BF0000000000000000000023 /* PracticePlanner.swift in Sources */,

@@ -15,6 +15,7 @@ struct HomeView: View {
     @Environment(\.theme) private var theme
 
     @StateObject private var results = ProgressModel()
+    @StateObject private var clock = DayClock()
     @State private var draft: SessionDraft?
     @State private var daily: TherapySession?
     @State private var isDailyDone = false
@@ -53,8 +54,14 @@ struct HomeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .refreshable { await reload() }
         }
-        .task(id: localizationManager.currentLanguage) { await reload() }
+        .task(id: Moment(day: clock.today, language: localizationManager.currentLanguage)) { await reload() }
         .session($activeSession) { Task { await reload() } }
+    }
+
+    /// What the daily practice depends on, apart from what has been practiced.
+    private struct Moment: Equatable {
+        let day: Date
+        let language: Language
     }
 
     private func reload() async {
@@ -74,7 +81,7 @@ struct HomeView: View {
                 .textStyle(.largeTitle)
                 .fontWeight(.bold)
                 .foregroundColor(theme.text)
-            Text(Date(), format: .dateTime.weekday(.wide).day().month(.wide))
+            Text(clock.today, format: .dateTime.weekday(.wide).day().month(.wide))
                 .textStyle(.title3)
                 .foregroundColor(theme.secondaryText)
         }
