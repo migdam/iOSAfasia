@@ -28,14 +28,14 @@ struct SessionsView: View {
                 VStack(spacing: 16) {
                     if SampleContent.contentLanguage(for: language) != language {
                         Text(phrases.text("content_language_note"))
-                            .font(.body)
+                            .textStyle(.body)
                             .foregroundColor(theme.text)
                             .card(tint: \.accent)
                     }
                     filters
                     if filteredSessions.isEmpty {
                         Label(phrases.text("no_sessions_found"), systemImage: "tray")
-                            .font(.title3)
+                            .textStyle(.title3)
                             .foregroundColor(theme.secondaryText)
                             .padding(.top, 40)
                     }
@@ -114,7 +114,7 @@ struct SessionCard: View {
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             Image(systemName: session.type.icon)
-                .font(.title2)
+                .textStyle(.title2)
                 .foregroundColor(theme.accent)
                 .frame(width: 48, height: 48)
                 .background(RoundedRectangle(cornerRadius: 12).fill(theme.tint(\.accent)))
@@ -122,18 +122,18 @@ struct SessionCard: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(session.name)
-                    .font(.title3)
+                    .textStyle(.title3)
                     .fontWeight(.semibold)
                     .foregroundColor(theme.text)
                 Text(session.description)
-                    .font(.body)
+                    .textStyle(.body)
                     .foregroundColor(theme.text)
                 Text([
                     phrases.text(session.type.localizationKey),
                     phrases.text(session.difficulty.localizationKey),
                     phrases.counted(session.exercises.count, "exercise")
                 ].joined(separator: " · "))
-                    .font(.subheadline)
+                    .textStyle(.subheadline)
                     .foregroundColor(theme.secondaryText)
             }
             .multilineTextAlignment(.leading)
@@ -170,7 +170,7 @@ private struct FilterRow<Option: Hashable>: View {
             selection = option
         } label: {
             Text(title(option))
-                .font(.body)
+                .textStyle(.body)
                 .fontWeight(isSelected ? .semibold : .regular)
                 .foregroundColor(isSelected ? theme.onAccent : theme.text)
                 .padding(.horizontal, 16)

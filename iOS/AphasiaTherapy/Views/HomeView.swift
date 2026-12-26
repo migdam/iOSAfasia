@@ -71,11 +71,11 @@ struct HomeView: View {
     private var greeting: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(authManager.currentUser.map { "\(phrases.text("welcome")), \($0.name)" } ?? phrases.text("welcome"))
-                .font(.largeTitle)
+                .textStyle(.largeTitle)
                 .fontWeight(.bold)
                 .foregroundColor(theme.text)
             Text(Date(), format: .dateTime.weekday(.wide).day().month(.wide))
-                .font(.title3)
+                .textStyle(.title3)
                 .foregroundColor(theme.secondaryText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -89,7 +89,7 @@ struct HomeView: View {
             Text("\(session.name) · " + phrases.fill(
                 "question_progress", ["current": "\(position)", "total": "\(session.exercises.count)"]
             ))
-            .font(.body)
+            .textStyle(.body)
             .foregroundColor(theme.text)
             Button(phrases.text("continue")) { activeSession = ActiveSession(resuming: draft) }
                 .buttonStyle(.primary)
@@ -103,10 +103,10 @@ struct HomeView: View {
             title("daily_practice", icon: isDailyDone ? "checkmark.circle.fill" : "calendar",
                   color: isDailyDone ? theme.success : theme.accent)
             Text(phrases.text(isDailyDone ? "daily_practice_done" : "daily_practice_desc"))
-                .font(.body)
+                .textStyle(.body)
                 .foregroundColor(theme.text)
             Text("\(phrases.counted(session.exercises.count, "exercise")) · \(phrases.counted(session.estimatedDuration, "minute"))")
-                .font(.subheadline)
+                .textStyle(.subheadline)
                 .foregroundColor(theme.secondaryText)
 
             // One clear next step: the main button belongs to an unfinished session.
@@ -126,12 +126,12 @@ struct HomeView: View {
     private func title(_ key: String, icon: String, color: Color) -> some View {
         Label {
             Text(localizationManager.localize(key))
-                .font(.title2)
+                .textStyle(.title2)
                 .fontWeight(.bold)
                 .foregroundColor(theme.text)
         } icon: {
             Image(systemName: icon)
-                .font(.title2)
+                .textStyle(.title2)
                 .foregroundColor(color)
         }
     }
@@ -139,7 +139,7 @@ struct HomeView: View {
     private func recentSessions(_ progress: UserProgress) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(phrases.text("recent_sessions"))
-                .font(.title3)
+                .textStyle(.title3)
                 .fontWeight(.semibold)
                 .foregroundColor(theme.text)
             ForEach(progress.sessionHistory.prefix(3)) { SessionHistoryRow(session: $0) }
@@ -171,7 +171,7 @@ struct ProgressStatusNote: View {
                     ))
                 }
             }
-            .font(.body)
+            .textStyle(.body)
             .foregroundColor(theme.warning)
             .card(tint: \.warning)
         }
@@ -214,15 +214,15 @@ struct StatCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: icon)
-                .font(.title2)
+                .textStyle(.title2)
                 .foregroundColor(Color(theme.palette[keyPath: color]))
                 .accessibilityHidden(true)
             Text(value)
-                .font(.title)
+                .textStyle(.title)
                 .fontWeight(.bold)
                 .foregroundColor(theme.text)
             Text(title)
-                .font(.subheadline)
+                .textStyle(.subheadline)
                 .foregroundColor(theme.secondaryText)
         }
         .accessibilityElement(children: .combine)
@@ -239,15 +239,15 @@ struct SessionHistoryRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text(session.sessionName)
-                    .font(.headline)
+                    .textStyle(.headline)
                     .foregroundColor(theme.text)
                 Text(session.completedAt, format: .dateTime.day().month(.wide).hour().minute())
-                    .font(.subheadline)
+                    .textStyle(.subheadline)
                     .foregroundColor(theme.secondaryText)
             }
             Spacer()
             Text("\(Int(session.score.rounded()))%")
-                .font(.title2)
+                .textStyle(.title2)
                 .fontWeight(.bold)
                 .foregroundColor(theme.text)
         }

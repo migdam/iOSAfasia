@@ -32,7 +32,7 @@ struct AuthenticationView: View {
                     .foregroundColor(theme.accent)
                     .accessibilityHidden(true)
                 Text(phrases.text("app_name"))
-                    .font(.largeTitle)
+                    .textStyle(.largeTitle)
                     .fontWeight(.bold)
                     .foregroundColor(theme.text)
 
@@ -43,7 +43,7 @@ struct AuthenticationView: View {
                         .buttonStyle(.primary)
                         .accessibilityIdentifier("practice-without-account")
                     Text(phrases.text("practice_no_account_desc"))
-                        .font(.body)
+                        .textStyle(.body)
                         .foregroundColor(theme.secondaryText)
                 }
 
@@ -102,13 +102,13 @@ struct AuthenticationView: View {
                     .textContentType(.newPassword)
                     .modifier(FormField())
                 Text(phrases.text("password_rule"))
-                    .font(.body)
+                    .textStyle(.body)
                     .foregroundColor(theme.secondaryText)
             }
 
             if let errorKey = authManager.errorKey {
                 Text(phrases.text(errorKey))
-                    .font(.body)
+                    .textStyle(.body)
                     .foregroundColor(theme.error)
                     .multilineTextAlignment(.center)
             }
@@ -156,7 +156,7 @@ private struct FormField: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(.title3)
+            .textStyle(.title3)
             .foregroundColor(theme.text)
             .padding(.horizontal, 16)
             .frame(minHeight: 56)

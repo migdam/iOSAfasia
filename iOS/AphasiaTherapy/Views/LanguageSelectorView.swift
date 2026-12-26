@@ -105,10 +105,10 @@ struct LanguageRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Text(language.flag)
-                .font(.title2)
+                .textStyle(.title2)
                 .accessibilityHidden(true)
             Text(language.displayName)
-                .font(.title3)
+                .textStyle(.title3)
                 .foregroundColor(theme.text)
             if isTranslatedByAI {
                 Image(systemName: "sparkles")
@@ -118,7 +118,7 @@ struct LanguageRow: View {
             Spacer()
             if isSelected {
                 Image(systemName: "checkmark")
-                    .font(.headline)
+                    .textStyle(.headline)
                     .foregroundColor(theme.accent)
             }
         }

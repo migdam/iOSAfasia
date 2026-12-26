@@ -46,7 +46,7 @@ struct SessionProgressBar: View {
             Text(localizationManager.phrasebook.fill(
                 "question_progress", ["current": "\(current)", "total": "\(total)"]
             ))
-            .font(.subheadline)
+            .textStyle(.subheadline)
             .foregroundColor(theme.secondaryText)
 
             ProgressView(value: Double(current), total: Double(max(total, 1)))
@@ -75,12 +75,13 @@ struct ExercisePromptView: View {
         VStack(spacing: 16) {
             if let instruction {
                 Text(phrases.text(instruction))
-                    .font(.headline)
+                    .textStyle(.headline)
                     .foregroundColor(theme.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             if let emoji = exercise.emoji, !emoji.isEmpty {
+                // VoiceOver adds that it is an image.
                 EmojiPicture(emoji: emoji, size: pictureSize)
                     .accessibilityLabel(phrases.text("picture_to_name"))
                     .accessibilityIdentifier("picture")
@@ -92,7 +93,7 @@ struct ExercisePromptView: View {
                         image.resizable().scaledToFit()
                     } else if phase.error != nil {
                         Image(systemName: "photo")
-                            .font(.largeTitle)
+                            .textStyle(.largeTitle)
                             .foregroundColor(theme.secondaryText)
                     } else {
                         ProgressView()
@@ -106,14 +107,14 @@ struct ExercisePromptView: View {
             if showsText {
                 HStack(spacing: 12) {
                     Text(isFinished ? exercise.completedPrompt ?? exercise.prompt : exercise.prompt)
-                        .font(exercise.isAudioFirst || skill == .reading || skill == .repetition ? .largeTitle : .title2)
+                        .textStyle(exercise.isAudioFirst || skill == .reading || skill == .repetition ? .largeTitle : .title2)
                         .fontWeight(.semibold)
                         .foregroundColor(theme.text)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("prompt")
                     if offersListening, !exercise.isAudioFirst {
-                        listenButton { Image(systemName: "speaker.wave.2.fill").font(.title2) }
+                        listenButton { Image(systemName: "speaker.wave.2.fill").textStyle(.title2) }
                             .buttonStyle(.compactSecondary)
                     }
                 }

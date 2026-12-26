@@ -18,24 +18,24 @@ struct AnswerFeedbackView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
-                .font(.title)
+                .textStyle(.title)
                 .foregroundColor(color)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(localizationManager.localize(accuracy.localizationKey))
-                    .font(.title2)
+                    .textStyle(.title2)
                     .fontWeight(.bold)
                     .foregroundColor(color)
                     .accessibilityIdentifier("result")
                 if let answer = exercise.correctAnswer, !answer.isEmpty {
                     if accuracy != .correct {
                         Text(localizationManager.phrasebook.fill("answer_is", ["answer": answer]))
-                            .font(.title3)
+                            .textStyle(.title3)
                             .foregroundColor(theme.text)
                     } else if !exercise.isChoice, exercise.prompt != answer {
                         // Seeing the picture and the word together helps to connect them.
                         Text(answer)
-                            .font(.title)
+                            .textStyle(.title)
                             .fontWeight(.semibold)
                             .foregroundColor(theme.text)
                     }
@@ -74,10 +74,10 @@ struct RetryBanner: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "arrow.counterclockwise.circle.fill")
-                .font(.title2)
+                .textStyle(.title2)
                 .accessibilityHidden(true)
             Text(isChoice ? localizationManager.localize("try_another") : localizationManager.localize("try_with_hint"))
-                .font(.headline)
+                .textStyle(.headline)
                 .accessibilityIdentifier("retry")
         }
         .foregroundColor(theme.warning)
@@ -110,11 +110,11 @@ struct RevealedCuesView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(cue.label)
-                    .font(.subheadline)
+                    .textStyle(.subheadline)
                     .fontWeight(.semibold)
                     .foregroundColor(theme.warning)
                 Text(cue.text)
-                    .font(.title3)
+                    .textStyle(.title3)
                     .foregroundColor(theme.text)
             }
             .accessibilityElement(children: .combine)
@@ -127,7 +127,7 @@ struct RevealedCuesView: View {
                     SpeechService.shared.speak(spoken, languageCode: language, slower: cue.kind == .slowModel)
                 } label: {
                     Image(systemName: "speaker.wave.2.fill")
-                        .font(.title3)
+                        .textStyle(.title3)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }

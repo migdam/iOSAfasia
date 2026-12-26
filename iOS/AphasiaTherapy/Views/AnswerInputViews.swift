@@ -36,7 +36,7 @@ struct AnswerChoicesView: View {
                             }
                             // Before the answer, the word would turn this into matching letters.
                             if isFinished || (picture ?? "").isEmpty {
-                                Text(options[index]).font(.headline)
+                                Text(options[index]).textStyle(.headline)
                             }
                         }
                         .frame(maxWidth: .infinity, minHeight: sizeClass == .regular ? 160 : 120)
@@ -50,7 +50,7 @@ struct AnswerChoicesView: View {
                     HStack(spacing: 8) {
                         choice(at: index) {
                             Text(options[index])
-                                .font(.title3)
+                                .textStyle(.title3)
                                 .multilineTextAlignment(.leading)
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         }
@@ -121,7 +121,7 @@ struct ChoiceButtonStyle: ButtonStyle {
             .overlay(alignment: .topTrailing) {
                 if let mark {
                     Image(systemName: mark)
-                        .font(.title2)
+                        .textStyle(.title2)
                         .foregroundColor(edge)
                         .padding(8)
                 }
@@ -197,7 +197,7 @@ struct ProducedAnswerView: View {
 
                 if allowsTyping {
                     TextField(phrases.text(allowsVoice ? "or_type_answer" : "type_answer"), text: $answer)
-                        .font(.title3)
+                        .textStyle(.title3)
                         .foregroundColor(theme.text)
                         // Correcting the spelling would hide what is being practiced.
                         .autocorrectionDisabled()
@@ -213,7 +213,7 @@ struct ProducedAnswerView: View {
                 }
 
                 Button(phrases.text("self_check"), action: onSelfCheck)
-                    .font(.headline)
+                    .textStyle(.headline)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("self-check")
             }
@@ -231,11 +231,11 @@ struct ProducedAnswerView: View {
                 .foregroundColor(theme.accent)
                 .accessibilityHidden(true)
             Text(phrases.text("speak_now"))
-                .font(.title2)
+                .textStyle(.title2)
                 .fontWeight(.semibold)
                 .foregroundColor(theme.text)
             Text(recognizer.heard.isEmpty ? phrases.text("speak_now_desc") : recognizer.heard)
-                .font(.title3)
+                .textStyle(.title3)
                 .foregroundColor(theme.secondaryText)
                 .multilineTextAlignment(.center)
             Button(phrases.text("stop_recording")) { recognizer.finish() }
@@ -270,7 +270,7 @@ struct ProducedAnswerView: View {
 
     private func line(_ text: String) -> some View {
         Text(text)
-            .font(.body)
+            .textStyle(.body)
             .foregroundColor(theme.secondaryText)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
@@ -297,7 +297,7 @@ struct SelfCheckView: View {
         VStack(spacing: 12) {
             if let answer {
                 Text(answer)
-                    .font(.largeTitle)
+                    .textStyle(.largeTitle)
                     .fontWeight(.bold)
                     .foregroundColor(theme.text)
                     .multilineTextAlignment(.center)
@@ -308,7 +308,7 @@ struct SelfCheckView: View {
             .buttonStyle(.secondary)
 
             Text(phrases.text("self_check_question"))
-                .font(.title3)
+                .textStyle(.title3)
                 .foregroundColor(theme.text)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { ratings }

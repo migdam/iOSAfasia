@@ -126,7 +126,6 @@ jobs:
             | xcbeautify --renderer github-actions
 
       - name: Interface tests
-        continue-on-error: true
         run: |
           set -o pipefail
           xcodebuild test \

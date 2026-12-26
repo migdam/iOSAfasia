@@ -55,16 +55,16 @@ struct SettingsView: View {
             if let user = authManager.currentUser, authManager.isAuthenticated {
                 NavigationLink(destination: ProfileEditorView(user: user)) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(user.name).font(.headline)
-                        Text(user.email).font(.subheadline).foregroundColor(theme.secondaryText)
+                        Text(user.name).textStyle(.headline)
+                        Text(user.email).textStyle(.subheadline).foregroundColor(theme.secondaryText)
                     }
                 }
                 Button(phrases.text("logout")) { isAskingToLogOut = true }
                     .foregroundColor(theme.error)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(phrases.text("guest")).font(.headline)
-                    Text(phrases.text("guest_desc")).font(.subheadline).foregroundColor(theme.secondaryText)
+                    Text(phrases.text("guest")).textStyle(.headline)
+                    Text(phrases.text("guest_desc")).textStyle(.subheadline).foregroundColor(theme.secondaryText)
                 }
                 // Leads back to the first screen; results on this device are kept.
                 Button(phrases.text("login_or_register")) { authManager.logout() }
@@ -124,7 +124,7 @@ struct SettingsView: View {
         if SpeechRecognitionService.isSupported(for: contentLanguage) {
             Text(SpeechRecognitionService.worksOnDevice(for: contentLanguage)
                  ? phrases.text("voice_on_device") : phrases.text("voice_on_server"))
-                .font(.body)
+                .textStyle(.body)
                 .foregroundColor(theme.text)
         }
     }
@@ -198,7 +198,7 @@ struct SettingsView: View {
                         set: { localizationManager.toggleAITranslation($0) }
                     ))
                     Text(phrases.text("ai_translation_desc"))
-                        .font(.subheadline)
+                        .textStyle(.subheadline)
                         .foregroundColor(theme.secondaryText)
                 }
                 if localizationManager.isLoadingTranslations {
@@ -296,12 +296,12 @@ private struct HowToPracticeView: View {
                 ForEach(steps) { step in
                     HStack(spacing: 16) {
                         Image(systemName: step.icon)
-                            .font(.title)
+                            .textStyle(.title)
                             .foregroundColor(theme.accent)
                             .frame(width: 44)
                             .accessibilityHidden(true)
                         Text(localizationManager.localize(step.id))
-                            .font(.title3)
+                            .textStyle(.title3)
                             .foregroundColor(theme.text)
                     }
                     .card()
@@ -334,12 +334,12 @@ private struct AboutView: View {
                     .foregroundColor(theme.accent)
                     .accessibilityHidden(true)
                 Text(phrases.text("app_name"))
-                    .font(.largeTitle)
+                    .textStyle(.largeTitle)
                     .fontWeight(.bold)
                 Text(phrases.text("about_text"))
-                    .font(.title3)
+                    .textStyle(.title3)
                 Text(phrases.text("about_disclaimer"))
-                    .font(.title3)
+                    .textStyle(.title3)
                     .foregroundColor(theme.warning)
                     .card(tint: \.warning)
 
@@ -363,7 +363,7 @@ private struct AboutView: View {
     private func row<Value: View>(_ key: String, @ViewBuilder value: () -> Value) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(localizationManager.localize(key))
-                .font(.subheadline)
+                .textStyle(.subheadline)
                 .foregroundColor(theme.secondaryText)
             value()
         }

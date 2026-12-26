@@ -22,7 +22,7 @@ struct SessionCompletionView: View {
             VStack(spacing: 24) {
                 if total == 0 {
                     Text(phrases.text("no_exercises"))
-                        .font(.title2)
+                        .textStyle(.title2)
                         .foregroundColor(theme.text)
                 } else {
                     Image(systemName: "checkmark.circle.fill")
@@ -30,7 +30,7 @@ struct SessionCompletionView: View {
                         .foregroundColor(theme.success)
                         .accessibilityHidden(true)
                     Text(phrases.text("session_complete"))
-                        .font(.largeTitle)
+                        .textStyle(.largeTitle)
                         .fontWeight(.bold)
                         .foregroundColor(theme.text)
                         .accessibilityIdentifier("session-complete")
@@ -69,17 +69,17 @@ struct SessionCompletionView: View {
     private func row(_ key: String, _ value: String, _ icon: String, _ color: Color) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.title3)
+                .textStyle(.title3)
                 .foregroundColor(color)
                 .frame(width: 32)
                 .accessibilityHidden(true)
             Text(localizationManager.localize(key))
-                .font(.title3)
+                .textStyle(.title3)
                 .foregroundColor(theme.text)
                 .multilineTextAlignment(.leading)
             Spacer()
             Text(value)
-                .font(.title2)
+                .textStyle(.title2)
                 .fontWeight(.bold)
                 .foregroundColor(theme.text)
         }

@@ -61,7 +61,7 @@ struct ProgressDashboardView: View {
                 .font(.system(size: 60))
                 .accessibilityHidden(true)
             Text(phrases.text("no_progress_yet"))
-                .font(.title3)
+                .textStyle(.title3)
                 .multilineTextAlignment(.center)
         }
         .foregroundColor(theme.secondaryText)
@@ -118,7 +118,7 @@ struct ProgressDashboardView: View {
 
     private func heading(_ key: String) -> some View {
         Text(localizationManager.localize(key))
-            .font(.title3)
+            .textStyle(.title3)
             .fontWeight(.semibold)
             .foregroundColor(theme.text)
     }
@@ -167,20 +167,20 @@ struct TypePerformanceRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text(SessionType(rawValue: type).map { localizationManager.localize($0.localizationKey) } ?? type)
-                    .font(.headline)
+                    .textStyle(.headline)
                     .foregroundColor(theme.text)
                 Text(localizationManager.phrasebook.counted(performance.sessionsCompleted, "session"))
-                    .font(.subheadline)
+                    .textStyle(.subheadline)
                     .foregroundColor(theme.secondaryText)
             }
             Spacer()
             if performance.improvement >= 1 {
                 Label("\(Int(performance.improvement.rounded()))%", systemImage: "arrow.up")
-                    .font(.headline)
+                    .textStyle(.headline)
                     .foregroundColor(theme.success)
             }
             Text("\(Int(performance.averageScore.rounded()))%")
-                .font(.title2)
+                .textStyle(.title2)
                 .fontWeight(.bold)
                 .foregroundColor(theme.text)
         }

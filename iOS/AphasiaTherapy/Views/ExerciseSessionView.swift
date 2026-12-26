@@ -230,7 +230,7 @@ struct ExerciseSessionView: View {
                     // Makes way for "Check" once there is an answer.
                     Button(action: revealCue) {
                         if hasAnswer {
-                            Image(systemName: "lightbulb.fill").font(.title2)
+                            Image(systemName: "lightbulb.fill").textStyle(.title2)
                         } else {
                             Label(phrases.text("hint"), systemImage: "lightbulb.fill")
                         }
