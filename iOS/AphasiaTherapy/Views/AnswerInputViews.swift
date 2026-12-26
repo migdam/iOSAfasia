@@ -30,9 +30,7 @@ struct AnswerChoicesView: View {
                 ForEach(options.indices, id: \.self) { index in
                     choice(at: index) {
                         VStack(spacing: 4) {
-                            Text(pictures[options[index]] ?? "")
-                                .font(.system(size: sizeClass == .regular ? 100 : 72))
-                                .minimumScaleFactor(0.5)
+                            EmojiPicture(emoji: pictures[options[index]] ?? "", size: sizeClass == .regular ? 100 : 72)
                             // Before the answer, the word would turn this into matching letters.
                             if isFinished {
                                 Text(options[index]).font(.headline)

@@ -54,9 +54,7 @@ struct HomeView: View {
             .refreshable { await reload() }
         }
         .task(id: localizationManager.currentLanguage) { await reload() }
-        .fullScreenCover(item: $activeSession, onDismiss: { Task { await reload() } }) { active in
-            ExerciseSessionView(active)
-        }
+        .session($activeSession) { Task { await reload() } }
     }
 
     private func reload() async {

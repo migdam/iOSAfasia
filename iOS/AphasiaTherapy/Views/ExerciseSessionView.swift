@@ -31,6 +31,17 @@ struct ActiveSession: Identifiable {
     }
 }
 
+extension View {
+    /// Shows a session full screen.
+    func session(_ active: Binding<ActiveSession?>, onClose: @escaping () -> Void = {}) -> some View {
+        fullScreenCover(item: active, onDismiss: onClose) { ExerciseSessionView($0) }
+            // On a Mac the tabs are part of the window and would stay within reach.
+            #if targetEnvironment(macCatalyst)
+            .toolbar(active.wrappedValue == nil ? .automatic : .hidden, for: .tabBar)
+            #endif
+    }
+}
+
 struct ExerciseSessionView: View {
     @EnvironmentObject private var authManager: AuthenticationManager
     @EnvironmentObject private var apiClient: APIClient

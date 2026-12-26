@@ -270,7 +270,9 @@ final class PracticeFlowTests: XCTestCase {
         let field = reach(app.textFields["answer-field"])
         field.tap()
         field.typeText(answer)
+        XCTAssertEqual(field.value as? String, answer, "every letter typed must arrive")
         XCTAssertTrue(button("check").waitForExistence(timeout: 5))
+        settle(button("check"))
         button("check").tap()
     }
 
@@ -280,7 +282,8 @@ final class PracticeFlowTests: XCTestCase {
     }
 
     private func openTab(_ name: String) {
-        let tab = app.buttons[name].firstMatch
+        // On a Mac the tabs are a control in the title bar and not buttons.
+        let tab = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
         XCTAssertTrue(tab.waitForExistence(timeout: 10))
         tab.tap()
     }

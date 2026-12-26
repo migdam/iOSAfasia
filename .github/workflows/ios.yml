@@ -133,9 +133,7 @@ jobs:
             -project AphasiaTherapy.xcodeproj \
             -scheme AphasiaTherapy \
             -destination 'platform=macOS,variant=Mac Catalyst' \
-            -only-testing:AphasiaTherapyUITests/PracticeFlowTests/testNamingAPictureWithAHint \
-            -only-testing:AphasiaTherapyUITests/PracticeFlowTests/testListeningKeepsTheTextHidden \
-            -only-testing:AphasiaTherapyUITests/PracticeFlowTests/testStoppingAndContinuingLater \
+            -only-testing:AphasiaTherapyUITests \
             -derivedDataPath "$RUNNER_TEMP/build" \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" \
             COMPILER_INDEX_STORE_ENABLE=NO \

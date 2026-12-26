@@ -60,7 +60,7 @@ struct SessionsView: View {
             .refreshable { await loadSessions() }
         }
         .task(id: localizationManager.currentLanguage) { await loadSessions() }
-        .fullScreenCover(item: $activeSession) { ExerciseSessionView($0) }
+        .session($activeSession)
     }
 
     private var filters: some View {

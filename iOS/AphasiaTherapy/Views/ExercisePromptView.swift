@@ -6,6 +6,33 @@
 //
 
 import SwiftUI
+import UIKit
+
+/// An emoji drawn as a picture. As text, assistive technology could read out its name,
+/// which is the answer.
+struct EmojiPicture: View {
+    let emoji: String
+    let size: CGFloat
+
+    private static let cache = NSCache<NSString, UIImage>()
+
+    var body: some View {
+        let picture = Self.picture(of: emoji, size: size)
+        Image(uiImage: picture)
+            .resizable()
+            .scaledToFit()
+            .frame(maxWidth: picture.size.width, maxHeight: picture.size.height)
+    }
+
+    private static func picture(of emoji: String, size: CGFloat) -> UIImage {
+        let key = "\(emoji) \(size)" as NSString
+        if let known = cache.object(forKey: key) { return known }
+        let text = NSAttributedString(string: emoji, attributes: [.font: UIFont.systemFont(ofSize: size)])
+        let picture = UIGraphicsImageRenderer(size: text.size()).image { _ in text.draw(at: .zero) }
+        cache.setObject(picture, forKey: key)
+        return picture
+    }
+}
 
 struct SessionProgressBar: View {
     @EnvironmentObject private var localizationManager: LocalizationManager
@@ -54,11 +81,7 @@ struct ExercisePromptView: View {
             }
 
             if let emoji = exercise.emoji {
-                Text(emoji)
-                    .font(.system(size: pictureSize))
-                    // VoiceOver would read out the name of the picture, which is the answer.
-                    .accessibilityElement()
-                    .accessibilityAddTraits(.isImage)
+                EmojiPicture(emoji: emoji, size: pictureSize)
                     .accessibilityLabel(phrases.text("picture_to_name"))
                     .accessibilityIdentifier("picture")
             }
