@@ -103,6 +103,8 @@ jobs:
 
   mac:
     name: Mac
+    needs: app
+    if: ${{ !cancelled() }}
     runs-on: macos-latest
     timeout-minutes: 45
     defaults:

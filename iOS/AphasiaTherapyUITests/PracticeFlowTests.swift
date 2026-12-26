@@ -11,6 +11,25 @@ import XCTest
 final class PracticeFlowTests: XCTestCase {
     private var app: XCUIApplication!
 
+    /// For a few minutes after it was started, a simulator is slow and taps get lost. This
+    /// opens the list of exercises until it works, so that no test has to wait for that.
+    override class func setUp() {
+        let app = XCUIApplication()
+        app.launchEnvironment = ["UITEST_RESET": "1"]
+        let end = Date().addingTimeInterval(300)
+        var isReady = false
+        while !isReady, Date() < end {
+            app.launch()
+            for name in ["practice-without-account", "browse"] {
+                let button = app.buttons[name].firstMatch
+                if button.waitForExistence(timeout: 60), button.isHittable { button.tap() }
+            }
+            let sessions = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'session-'"))
+            isReady = sessions.firstMatch.waitForExistence(timeout: 20)
+        }
+        app.terminate()
+    }
+
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
@@ -170,9 +189,8 @@ final class PracticeFlowTests: XCTestCase {
     func testTheListScrolls() {
         launch()
         enterWithoutAccount()
-        reach(button("browse")).tap()
+        openList()
         let first = button("session-pl-naming-beginner-1")
-        XCTAssertTrue(first.waitForExistence(timeout: 120))
         let start = first.frame.minY
         capture("List")
         for _ in 0..<3 { scrollDown() }
@@ -185,8 +203,7 @@ final class PracticeFlowTests: XCTestCase {
         launch()
         enterWithoutAccount()
         var selected = [selectedTab()]
-        reach(button("browse")).tap()
-        XCTAssertTrue(button("session-pl-naming-beginner-1").waitForExistence(timeout: 120))
+        openList()
         selected.append(selectedTab())
         capture("Tabs after opening the list")
 
@@ -201,8 +218,7 @@ final class PracticeFlowTests: XCTestCase {
     func testTheListCanBeFiltered() {
         launch()
         enterWithoutAccount()
-        reach(button("browse")).tap()
-        XCTAssertTrue(button("session-pl-naming-beginner-1").waitForExistence(timeout: 120))
+        openList()
         button("Trudne").tap()
         XCTAssertTrue(button("session-pl-naming-advanced-1").waitForExistence(timeout: 10))
         XCTAssertFalse(button("session-pl-naming-beginner-1").exists)
@@ -316,17 +332,23 @@ final class PracticeFlowTests: XCTestCase {
     private func enterWithoutAccount() {
         XCTAssertTrue(button("practice-without-account").waitForExistence(timeout: 20))
         button("practice-without-account").tap()
-        // A simulator that has just started can take more than a minute to settle.
-        XCTAssertTrue(button("start-daily").waitForExistence(timeout: 120))
+        XCTAssertTrue(button("start-daily").waitForExistence(timeout: 60))
+    }
+
+    /// Opens the list of all exercises.
+    private func openList(language: String = "pl") {
+        let first = button("session-\(language)-naming-beginner-1")
+        reach(button("browse")).tap()
+        // On a busy machine a tap can come to nothing. A person would tap once more.
+        if !first.waitForExistence(timeout: 30), button("browse").isHittable { button("browse").tap() }
+        XCTAssertTrue(first.waitForExistence(timeout: 60))
     }
 
     /// Opens a session from the list, after choosing a level if one is given.
     private func open(session: String, level: String? = nil) {
-        reach(button("browse")).tap()
-        let card = button("session-\(session)")
-        XCTAssertTrue(button("session-\(session.prefix(2))-naming-beginner-1").waitForExistence(timeout: 120))
+        openList(language: String(session.prefix(2)))
         if let level { button(level).tap() }
-        reach(card).tap()
+        reach(button("session-\(session)")).tap()
         XCTAssertTrue(button("skip").waitForExistence(timeout: 60))
     }
 
