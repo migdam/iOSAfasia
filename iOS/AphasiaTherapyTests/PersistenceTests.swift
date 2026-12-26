@@ -75,6 +75,7 @@ final class PersistenceTests: XCTestCase {
         store.save(started(0))
         store.save(started(1))
         XCTAssertEqual(store.latest()?.engine, started(1), "the one left last comes first")
+        XCTAssertEqual(store.draft(sessionId: started(0).session.id)?.engine, started(0))
 
         store.remove(sessionId: started(1).session.id)
         XCTAssertEqual(store.latest()?.engine, started(0))

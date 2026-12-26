@@ -32,7 +32,6 @@ struct HomeView: View {
                 VStack(spacing: 20) {
                     greeting
                     if let draft { resumeCard(draft) }
-                    // Starting the daily practice anew would replace the unfinished one.
                     if let daily, daily.id != draft?.engine.session.id { dailyCard(daily) }
 
                     Button(action: onBrowse) {
@@ -119,7 +118,9 @@ struct HomeView: View {
 
             // One clear next step: the main button belongs to an unfinished session.
             let start = Button(phrases.text(isDailyDone ? "practice_more" : "start")) {
-                activeSession = ActiveSession(starting: session)
+                // A new one would replace the one that was started and not finished.
+                let unfinished = SessionDraftStore.shared.draft(sessionId: session.id)
+                activeSession = unfinished.map(ActiveSession.init(resuming:)) ?? ActiveSession(starting: session)
             }
             .accessibilityIdentifier("start-daily")
             if isDailyDone || draft != nil {

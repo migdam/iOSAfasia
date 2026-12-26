@@ -49,12 +49,12 @@ struct SessionCompletionView: View {
                 // Not with the second half of a double tap on "Finish", in the same place.
                 if Date().timeIntervalSince(shownAt) > 0.7 { onClose() }
             }
-                .buttonStyle(.primary)
-                .keyboardShortcut(.defaultAction)
-                .accessibilityIdentifier("done")
-                .padding(16)
-                .readableWidth()
-                .background(theme.background.ignoresSafeArea(edges: .bottom))
+            .buttonStyle(.primary)
+            .keyboardShortcut(.defaultAction)
+            .accessibilityIdentifier("done")
+            .padding(16)
+            .readableWidth()
+            .background(theme.background.ignoresSafeArea(edges: .bottom))
         }
     }
 

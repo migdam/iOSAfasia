@@ -234,7 +234,7 @@ struct ExerciseSessionView: View {
                     .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("next")
             } else {
-                if hasMoreCues, !recognizer.isActive, !isSelfChecking {
+                if hasMoreCues, !recognizer.isActive {
                     // Makes way for "Check" once there is an answer.
                     Button(action: once(revealCue)) {
                         if hasAnswer {

@@ -70,6 +70,10 @@ final class SessionDraftStore {
     /// The session that was left last.
     func latest(now: Date = Date()) -> SessionDraft? { drafts(now: now).first }
 
+    func draft(sessionId: String, now: Date = Date()) -> SessionDraft? {
+        drafts(now: now).first { $0.engine.session.id == sessionId }
+    }
+
     func remove(sessionId: String, now: Date = Date()) {
         store(drafts(now: now).filter { $0.engine.session.id != sessionId })
     }
