@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// The result once an exercise is over. When help is needed it also shows the answer.
+/// The result once an exercise is over, with the word that was asked for.
 struct AnswerFeedbackView: View {
     @EnvironmentObject private var localizationManager: LocalizationManager
     @Environment(\.theme) private var theme
@@ -27,10 +27,18 @@ struct AnswerFeedbackView: View {
                     .fontWeight(.bold)
                     .foregroundColor(color)
                     .accessibilityIdentifier("result")
-                if accuracy != .correct, let answer = exercise.correctAnswer, !answer.isEmpty {
-                    Text(localizationManager.phrasebook.fill("answer_is", ["answer": answer]))
-                        .font(.title3)
-                        .foregroundColor(theme.text)
+                if let answer = exercise.correctAnswer, !answer.isEmpty {
+                    if accuracy != .correct {
+                        Text(localizationManager.phrasebook.fill("answer_is", ["answer": answer]))
+                            .font(.title3)
+                            .foregroundColor(theme.text)
+                    } else if !exercise.isChoice, exercise.prompt != answer {
+                        // Seeing the picture and the word together helps to connect them.
+                        Text(answer)
+                            .font(.title)
+                            .fontWeight(.semibold)
+                            .foregroundColor(theme.text)
+                    }
                 }
             }
         }

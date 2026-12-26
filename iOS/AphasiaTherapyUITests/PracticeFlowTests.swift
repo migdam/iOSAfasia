@@ -26,7 +26,7 @@ final class PracticeFlowTests: XCTestCase {
 
         open(session: "pl-naming-beginner-1")
         XCTAssertEqual(text("prompt").label, "Co to jest?")
-        XCTAssertEqual(text("picture").label, "Obrazek do nazwania", "VoiceOver must not give the answer away")
+        XCTAssertEqual(app.images["picture"].label, "Obrazek do nazwania", "VoiceOver must not give the answer away")
         capture("3 Naming")
 
         type("stół")
@@ -40,6 +40,7 @@ final class PracticeFlowTests: XCTestCase {
 
         type("kot")
         expectResult("Dobrze!")
+        XCTAssertTrue(app.staticTexts["kot"].exists, "the word belongs with the picture")
         capture("5 Right")
         button("next").tap()
 
@@ -160,6 +161,20 @@ final class PracticeFlowTests: XCTestCase {
         XCTAssertTrue(app.switches["large-text"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.switches["large-text"].value as? String, "1")
         capture("Settings with large text")
+    }
+
+    /// The exercise opens in a layer of its own that does not take over the text size.
+    func testLargeTextAlsoAppliesToExercises() {
+        func promptHeight(_ preferences: String) -> CGFloat {
+            launch(preferences: preferences)
+            enterWithoutAccount()
+            open(session: "pl-naming-beginner-1")
+            return text("prompt").frame.height
+        }
+        let normal = promptHeight("{}")
+        let large = promptHeight(#"{"largeText": true}"#)
+        capture("Exercise with large text")
+        XCTAssertGreaterThan(large, normal * 1.15)
     }
 
     // MARK: - Accessibility

@@ -30,6 +30,7 @@ struct SessionProgressBar: View {
 
 struct ExercisePromptView: View {
     @EnvironmentObject private var localizationManager: LocalizationManager
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.theme) private var theme
 
     let exercise: Exercise
@@ -37,6 +38,7 @@ struct ExercisePromptView: View {
     /// Language of the exercise.
     let language: String
     let showsText: Bool
+    let isFinished: Bool
     /// Leaves room for cues or the result.
     let isCompact: Bool
 
@@ -53,8 +55,10 @@ struct ExercisePromptView: View {
 
             if let emoji = exercise.emoji {
                 Text(emoji)
-                    .font(.system(size: isCompact ? 90 : 130))
+                    .font(.system(size: pictureSize))
                     // VoiceOver would read out the name of the picture, which is the answer.
+                    .accessibilityElement()
+                    .accessibilityAddTraits(.isImage)
                     .accessibilityLabel(phrases.text("picture_to_name"))
                     .accessibilityIdentifier("picture")
             }
@@ -78,7 +82,7 @@ struct ExercisePromptView: View {
 
             if showsText {
                 HStack(spacing: 12) {
-                    Text(exercise.prompt)
+                    Text(isFinished ? exercise.completedPrompt ?? exercise.prompt : exercise.prompt)
                         .font(exercise.isAudioFirst || skill == .reading || skill == .repetition ? .largeTitle : .title2)
                         .fontWeight(.semibold)
                         .foregroundColor(theme.text)
@@ -110,6 +114,11 @@ struct ExercisePromptView: View {
         .keyboardShortcut("l", modifiers: .command)
         .accessibilityLabel(phrases.text(exercise.isAudioFirst ? "listen_again" : "listen"))
         .accessibilityIdentifier("listen")
+    }
+
+    private var pictureSize: CGFloat {
+        if sizeClass == .regular { return isCompact ? 140 : 200 }
+        return isCompact ? 90 : 130
     }
 
     /// In a reading task, hearing the word is a cue and not a starting point.

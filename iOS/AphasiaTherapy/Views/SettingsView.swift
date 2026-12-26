@@ -77,7 +77,7 @@ struct SettingsView: View {
 
     private var appearanceSection: some View {
         Section(header: header("appearance")) {
-            Picker(phrases.text("appearance"), selection: $settings.preferences.appearance) {
+            Picker(phrases.text("screen_colors"), selection: $settings.preferences.appearance) {
                 ForEach(AppPreferences.Appearance.allCases, id: \.self) {
                     Text(phrases.text($0.localizationKey)).tag($0)
                 }
@@ -124,7 +124,8 @@ struct SettingsView: View {
         if SpeechRecognitionService.isSupported(for: contentLanguage) {
             Text(SpeechRecognitionService.worksOnDevice(for: contentLanguage)
                  ? phrases.text("voice_on_device") : phrases.text("voice_on_server"))
-                .foregroundColor(theme.secondaryText)
+                .font(.body)
+                .foregroundColor(theme.text)
         }
     }
 

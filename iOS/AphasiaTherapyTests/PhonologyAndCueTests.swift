@@ -133,4 +133,10 @@ final class PhonologyAndCueTests: XCTestCase {
         XCTAssertEqual(SpokenText.prepare("Kup ___ i mleko."), "Kup … i mleko.")
         XCTAssertEqual(SpokenText.prepare("Co to jest?"), "Co to jest?")
     }
+
+    func testAFinishedSentenceShowsTheWordInItsPlace() throws {
+        XCTAssertEqual(try exercise("pl", "finish-night").completedPrompt, "Dzień i noc.")
+        XCTAssertEqual(try exercise("en", "finish-spoon").completedPrompt, "We eat soup with a spoon.")
+        XCTAssertNil(try exercise("pl", "name-cat").completedPrompt)
+    }
 }

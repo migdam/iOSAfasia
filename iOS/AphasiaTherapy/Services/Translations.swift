@@ -185,7 +185,7 @@ enum Translations {
         "self_check_question": "Did you say it?",
         "self_check_yes": "Yes",
         "self_check_almost": "Almost",
-        "self_check_no": "Not this time",
+        "self_check_no": "No",
 
         // Cues
         "cue_meaning": "Meaning",
@@ -255,6 +255,7 @@ enum Translations {
         "ai_translation": "AI translation",
         "ai_translation_desc": "Translates the buttons and menus into other languages. Exercises are never translated by AI.",
         "appearance": "Appearance",
+        "screen_colors": "Screen colors",
         "appearance_system": "Same as device",
         "appearance_light": "Light",
         "appearance_dark": "Dark",
@@ -422,7 +423,7 @@ enum Translations {
         "self_check_question": "Udało się to powiedzieć?",
         "self_check_yes": "Tak",
         "self_check_almost": "Prawie",
-        "self_check_no": "Nie tym razem",
+        "self_check_no": "Nie",
 
         // Cues
         "cue_meaning": "Znaczenie",
@@ -472,7 +473,7 @@ enum Translations {
         "time_spent": "Czas ćwiczeń",
         "current_streak": "Dni z rzędu",
         "words_mastered": "Opanowane słowa",
-        "words_in_practice": "Słowa w trakcie nauki",
+        "words_in_practice": "Ćwiczone słowa",
         "performance_chart": "Wyniki w czasie",
         "performance_by_type": "Wyniki według typu",
         "session_history": "Historia",
@@ -492,9 +493,10 @@ enum Translations {
         "ai_translation": "Tłumaczenie AI",
         "ai_translation_desc": "Tłumaczy przyciski i menu na inne języki. Ćwiczenia nigdy nie są tłumaczone przez AI.",
         "appearance": "Wygląd",
+        "screen_colors": "Kolory ekranu",
         "appearance_system": "Jak w urządzeniu",
-        "appearance_light": "Jasny",
-        "appearance_dark": "Ciemny",
+        "appearance_light": "Jasne",
+        "appearance_dark": "Ciemne",
         "high_contrast": "Wysoki kontrast",
         "large_text": "Duży tekst",
         "sound_and_voice": "Dźwięk i głos",

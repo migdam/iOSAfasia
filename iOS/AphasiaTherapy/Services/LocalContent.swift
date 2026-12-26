@@ -178,7 +178,7 @@ private struct SessionTexts {
     }
 
     private static let english = SessionTexts(
-        naming: Entry(key: "naming", name: "What is this?", description: "Look at the picture. Say or type the word."),
+        naming: Entry(key: "naming", name: "Name the picture", description: "Look at the picture. Say or type the word."),
         riddles: Entry(key: "riddles", name: "Guess the word", description: "Read the clue. Say or type the word."),
         listening: Entry(key: "listening", name: "Listen and find", description: "Listen to the word. Tap the picture."),
         descriptions: Entry(key: "listening", name: "Listen and guess", description: "Listen to the clue. Tap the picture."),
@@ -189,7 +189,7 @@ private struct SessionTexts {
     )
 
     private static let polish = SessionTexts(
-        naming: Entry(key: "naming", name: "Co to jest?", description: "Obejrzyj obrazek. Powiedz lub wpisz słowo."),
+        naming: Entry(key: "naming", name: "Nazwij obrazek", description: "Obejrzyj obrazek. Powiedz lub wpisz słowo."),
         riddles: Entry(key: "riddles", name: "Zgadnij słowo", description: "Przeczytaj opis. Powiedz lub wpisz słowo."),
         listening: Entry(key: "listening", name: "Posłuchaj i znajdź", description: "Posłuchaj słowa. Wybierz obrazek."),
         descriptions: Entry(key: "listening", name: "Posłuchaj i zgadnij", description: "Posłuchaj opisu. Wybierz obrazek."),

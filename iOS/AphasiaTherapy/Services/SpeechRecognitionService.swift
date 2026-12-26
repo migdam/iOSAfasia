@@ -184,7 +184,7 @@ final class SpeechRecognitionService: ObservableObject {
     /// Interface tests cannot speak, so they say in advance what will be "heard".
     private func pretendToHear(_ text: String) {
         state = .listening
-        timer = after(1) {
+        timer = after(2.5) {
             $0.readings = text.isEmpty ? [] : [text]
             $0.heard = text
             $0.deliver()

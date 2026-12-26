@@ -12,6 +12,7 @@ import UIKit
 
 struct AnswerChoicesView: View {
     @EnvironmentObject private var localizationManager: LocalizationManager
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     let exercise: Exercise
     /// Language of the exercise.
@@ -30,13 +31,14 @@ struct AnswerChoicesView: View {
                     choice(at: index) {
                         VStack(spacing: 4) {
                             Text(pictures[options[index]] ?? "")
-                                .font(.system(size: 72))
+                                .font(.system(size: sizeClass == .regular ? 100 : 72))
                                 .minimumScaleFactor(0.5)
                             // Before the answer, the word would turn this into matching letters.
-                            Text(isFinished ? options[index] : " ")
-                                .font(.headline)
+                            if isFinished {
+                                Text(options[index]).font(.headline)
+                            }
                         }
-                        .frame(maxWidth: .infinity, minHeight: 120)
+                        .frame(maxWidth: .infinity, minHeight: sizeClass == .regular ? 160 : 120)
                     }
                     .accessibilityLabel(options[index])
                 }
@@ -283,7 +285,8 @@ struct SelfCheckView: View {
     @EnvironmentObject private var localizationManager: LocalizationManager
     @Environment(\.theme) private var theme
 
-    let answer: String
+    /// Nil when the answer is visible elsewhere.
+    let answer: String?
     let onListen: () -> Void
     let onRate: (AnswerAccuracy) -> Void
 
@@ -291,11 +294,13 @@ struct SelfCheckView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Text(answer)
-                .font(.largeTitle)
-                .fontWeight(.bold)
-                .foregroundColor(theme.text)
-                .multilineTextAlignment(.center)
+            if let answer {
+                Text(answer)
+                    .font(.largeTitle)
+                    .fontWeight(.bold)
+                    .foregroundColor(theme.text)
+                    .multilineTextAlignment(.center)
+            }
             Button(action: onListen) {
                 Label(phrases.text("listen_again"), systemImage: "speaker.wave.2.fill")
             }

@@ -124,3 +124,44 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGN_IDENTITY=- \
             | xcbeautify --renderer github-actions
+
+      - name: Interface tests
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project AphasiaTherapy.xcodeproj \
+            -scheme AphasiaTherapy \
+            -destination 'platform=macOS,variant=Mac Catalyst' \
+            -only-testing:AphasiaTherapyUITests/PracticeFlowTests/testNamingAPictureWithAHint \
+            -only-testing:AphasiaTherapyUITests/PracticeFlowTests/testListeningKeepsTheTextHidden \
+            -only-testing:AphasiaTherapyUITests/PracticeFlowTests/testStoppingAndContinuingLater \
+            -derivedDataPath "$RUNNER_TEMP/build" \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGN_IDENTITY=- \
+            | xcbeautify --renderer github-actions
+
+      - name: Collect screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Tests.xcresult" --output-path "$RUNNER_TEMP/screenshots"
+
+      # Temporary, to look at the screens where artifacts cannot be downloaded.
+      - name: Print small screenshots
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, subprocess
+          folder = os.environ["RUNNER_TEMP"] + "/screenshots/"
+          for test in json.load(open(folder + "manifest.json")):
+              for item in test["attachments"]:
+                  file = folder + item["exportedFileName"]
+                  if not file.endswith(".png"):
+                      continue
+                  subprocess.run(["sips", "-Z", "1000", "-s", "format", "jpeg", "-s", "formatOptions", "50", file,
+                                  "--out", "/tmp/small.jpg"], check=True, stdout=subprocess.DEVNULL)
+                  data = base64.b64encode(open("/tmp/small.jpg", "rb").read()).decode()
+                  print("@@NAME", item["suggestedHumanReadableName"])
+                  for start in range(0, len(data), 3000):
+                      print("@@DATA", data[start:start + 3000])
+          PY

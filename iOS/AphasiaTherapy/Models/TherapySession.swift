@@ -132,6 +132,12 @@ extension Exercise {
     /// counts as "no list", so there is always some way to answer.
     var isChoice: Bool { !(options ?? []).isEmpty }
 
+    /// The prompt with its blank filled in, e.g. "Day and night.", or nil without a blank.
+    var completedPrompt: String? {
+        guard let answer = correctAnswer, prompt.contains("___") else { return nil }
+        return prompt.replacingOccurrences(of: "_{3,}", with: answer, options: .regularExpression)
+    }
+
     /// Whether the prompt is heard first, with its text hidden.
     var isAudioFirst: Bool { presentation == .audioFirst }
 

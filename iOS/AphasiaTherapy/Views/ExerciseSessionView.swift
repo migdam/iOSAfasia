@@ -95,6 +95,8 @@ struct ExerciseSessionView: View {
         } message: {
             Text(phrases.text("leave_desc"))
         }
+        // A full-screen cover does not take over the text size of the app by itself.
+        .modifier(AppAppearance(settings: settings))
     }
 
     @ViewBuilder
@@ -122,6 +124,7 @@ struct ExerciseSessionView: View {
                         skill: exercise.skill ?? session.type,
                         language: session.language,
                         showsText: showsPromptText(of: exercise),
+                        isFinished: engine.phase == .feedback,
                         isCompact: engine.phase == .feedback || engine.revealedCueCount > 0
                     )
 
@@ -141,7 +144,7 @@ struct ExerciseSessionView: View {
                         .id(Anchor.answer)
                 }
                 .padding(16)
-                .readableWidth()
+                .readableWidth(720)
             }
             .onChange(of: engine.revealedCueCount) { _ in keepInView(exercise, scroll) }
             .onChange(of: engine.phase) { _ in keepInView(exercise, scroll) }
@@ -182,7 +185,8 @@ struct ExerciseSessionView: View {
         } else if engine.phase == .answering {
             if isSelfChecking {
                 SelfCheckView(
-                    answer: exercise.correctAnswer ?? "",
+                    // When repeating, the phrase is on the screen already.
+                    answer: exercise.isRepetition(in: session) ? nil : exercise.correctAnswer,
                     onListen: { speakAnswer(of: exercise) },
                     onRate: rateOwnAnswer
                 )
@@ -238,7 +242,7 @@ struct ExerciseSessionView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .readableWidth()
+        .readableWidth(720)
         .background(theme.background.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { Divider() }
     }
@@ -361,9 +365,9 @@ struct ExerciseSessionView: View {
             return
         }
         announce("\(result) \(phrases.fill("answer_is", ["answer": correct]))")
-        // Let the right word be the last thing heard.
+        // Let the right word, in its sentence if there is one, be the last thing heard.
         if !UIAccessibility.isVoiceOverRunning {
-            SpeechService.shared.speak(correct, languageCode: session.language, delay: 0.7)
+            SpeechService.shared.speak(exercise.completedPrompt ?? correct, languageCode: session.language, delay: 0.7)
         }
     }
 

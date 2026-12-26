@@ -199,6 +199,7 @@ struct ProgressSummary: View {
     }
 
     static func duration(_ seconds: Int) -> String {
+        guard seconds >= 60 else { return "\(seconds) s" }
         let minutes = seconds / 60
         return minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min"
     }
