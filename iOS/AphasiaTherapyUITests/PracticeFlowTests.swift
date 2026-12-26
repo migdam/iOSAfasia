@@ -142,7 +142,10 @@ final class PracticeFlowTests: XCTestCase {
 
         // Someone starts to type and then prefers to check themselves.
         write("ko")
-        reach(button("self-check")).tap()
+        settle(button("self-check"))
+        capture("Typing")
+        XCTAssertTrue(button("self-check").isHittable, "all ways to answer must stay above the keyboard")
+        button("self-check").tap()
         XCTAssertTrue(button("self_check_yes").waitForExistence(timeout: 5))
         XCTAssertFalse(button("check").exists, "what was typed before is not an answer")
         XCTAssertFalse(button("skip").exists)

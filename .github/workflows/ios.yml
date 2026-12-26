@@ -28,13 +28,10 @@ jobs:
   # Unit tests and interface tests, with screenshots.
   app:
     name: ${{ matrix.device }}
-    needs: mac
-    if: ${{ !cancelled() }}
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 70
     strategy:
       fail-fast: false
-      max-parallel: 1
       matrix:
         device: [iPhone, iPad]
     defaults:

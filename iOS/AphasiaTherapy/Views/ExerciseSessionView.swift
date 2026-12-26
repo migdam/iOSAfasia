@@ -65,6 +65,8 @@ struct ExerciseSessionView: View {
     /// When the buttons at the bottom last changed. With an unsteady hand, one tap can
     /// become two, and the second would hit whatever has just appeared there.
     @State private var barChangedAt = Date.distantPast
+    /// On a phone it takes half of the screen.
+    @State private var isKeyboardShown = false
 
     init(_ active: ActiveSession) {
         _engine = State(initialValue: active.engine)
@@ -141,7 +143,7 @@ struct ExerciseSessionView: View {
                         language: session.language,
                         showsText: showsPromptText(of: exercise),
                         isFinished: engine.phase == .feedback,
-                        isCompact: engine.phase == .feedback || engine.revealedCueCount > 0
+                        isCompact: engine.phase == .feedback || engine.revealedCueCount > 0 || isKeyboardShown
                     )
 
                     // The result, or what helps with the next attempt, sits right above
@@ -165,6 +167,9 @@ struct ExerciseSessionView: View {
             .onChange(of: engine.revealedCueCount) { _ in keepInView(exercise, scroll) }
             .onChange(of: engine.phase) { _ in keepInView(exercise, scroll) }
             .onChange(of: isSelfChecking) { _ in keepInView(exercise, scroll) }
+            .onReceive(keyboard(UIResponder.keyboardWillShowNotification)) { _ in isKeyboardShown = true }
+            .onReceive(keyboard(UIResponder.keyboardDidShowNotification)) { _ in keepInView(exercise, scroll) }
+            .onReceive(keyboard(UIResponder.keyboardWillHideNotification)) { _ in isKeyboardShown = false }
         }
         // A new exercise starts at the top, with a fresh answer field.
         .id(engine.index)
@@ -174,10 +179,15 @@ struct ExerciseSessionView: View {
         }
     }
 
+    private func keyboard(_ change: Notification.Name) -> NotificationCenter.Publisher {
+        NotificationCenter.default.publisher(for: change)
+    }
+
     private enum Anchor { case help, answer }
 
-    /// On a small screen a new cue pushes the answer down. Scrolls so that the answer
-    /// stays in view, with the cues right above it, or shows the result.
+    /// On a small screen a new cue pushes the answer down, and the keyboard covers it.
+    /// Scrolls so that all ways to answer stay in view, with the cues right above them,
+    /// or shows the result.
     private func keepInView(_ exercise: Exercise, _ scroll: ScrollViewProxy) {
         // Once the new layout is known.
         DispatchQueue.main.async {
