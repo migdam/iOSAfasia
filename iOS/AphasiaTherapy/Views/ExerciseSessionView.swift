@@ -250,7 +250,10 @@ struct ExerciseSessionView: View {
                         if hasAnswer {
                             Image(systemName: "lightbulb.fill").textStyle(.title2)
                         } else {
+                            // Never broken in the middle of the word.
                             Label(phrases.text("hint"), systemImage: "lightbulb.fill")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
                         }
                     }
                     .buttonStyle(SecondaryButtonStyle(fillsWidth: !hasAnswer))
