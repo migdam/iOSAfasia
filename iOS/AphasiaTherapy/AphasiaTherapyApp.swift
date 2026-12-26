@@ -18,6 +18,7 @@ struct AphasiaTherapyApp: App {
         #if DEBUG
         Self.prepareForInterfaceTests()
         #endif
+        SpeechService.warmUp()
         _authManager = StateObject(wrappedValue: AuthenticationManager())
     }
 

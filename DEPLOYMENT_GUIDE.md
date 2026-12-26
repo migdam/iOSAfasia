@@ -182,16 +182,16 @@ FEATURES:
 • More languages coming soon
 
 📱 DESIGNED FOR YOU
-• Works on iPhone and iPad
+• Works on iPhone, iPad and Mac
 • Beautiful, accessible interface
 • Easy to use for all ages
 • Practice anywhere, anytime
 
-DEVELOPED WITH EXPERTS
-Created in collaboration with certified speech-language pathologists to ensure evidence-based therapeutic content.
+[ADD ONLY ONCE IT IS TRUE, see CLINICAL_REVIEW.md:]
+[Reviewed by certified speech-language pathologists.]
 
 PRIVACY FIRST
-Your therapy data is private and secure. We never share your information with third parties.
+Your results stay on your device unless you create an account. When you answer by voice, your device recognizes the words itself where it can; otherwise Apple does. The app shows which.
 
 SUPPORT
 Questions? Contact us at support@aphasiatherapy.com

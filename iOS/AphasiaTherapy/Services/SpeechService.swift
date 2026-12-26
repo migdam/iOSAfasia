@@ -19,11 +19,18 @@ final class SpeechService: NSObject, ObservableObject {
 
     private let synthesizer = AVSpeechSynthesizer()
     private var current: AVSpeechUtterance?
-    private var voices: [String: AVSpeechSynthesisVoice] = [:]
+    /// Voices looked up so far; nil where the device has none.
+    private var voices: [String: AVSpeechSynthesisVoice?] = [:]
 
     private override init() {
         super.init()
         synthesizer.delegate = self
+    }
+
+    /// Makes the system load its list of voices, which can take a moment the first
+    /// time, before a screen needs it.
+    static func warmUp() {
+        DispatchQueue.global(qos: .userInitiated).async { _ = AVSpeechSynthesisVoice.speechVoices() }
     }
 
     /// Speaks the given text at the speed chosen in the settings.
@@ -72,7 +79,7 @@ final class SpeechService: NSObject, ObservableObject {
             .filter { $0.language == tag && $0.quality != .default }
             .max { $0.quality.rawValue < $1.quality.rawValue }
         let voice = better ?? AVSpeechSynthesisVoice(language: tag)
-        voices[languageCode] = voice
+        voices[languageCode] = .some(voice)
         return voice
     }
 

@@ -119,8 +119,14 @@ final class SpeechRecognitionService: ObservableObject {
 
     // MARK: - Private
 
+    /// Kept, because views ask for them each time they are drawn.
+    private static var recognizers: [String: SFSpeechRecognizer?] = [:]
+
     private static func recognizer(for language: String) -> SFSpeechRecognizer? {
-        SFSpeechRecognizer(locale: Locale(identifier: SpeechService.bcp47(for: language)))
+        if let known = recognizers[language] { return known }
+        let recognizer = SFSpeechRecognizer(locale: Locale(identifier: SpeechService.bcp47(for: language)))
+        recognizers[language] = .some(recognizer)
+        return recognizer
     }
 
     private func handle(_ event: SpeechCapture.Event) {

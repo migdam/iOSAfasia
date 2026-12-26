@@ -13,7 +13,7 @@ The review is based on a full read of the source (models, services, views) — w
 the app *actually does*, not what the marketing copy claims. Findings are mapped to
 the specific file that needs to change, with a status:
 
-- ✅ **Implemented** in this change set
+- ✅ **Implemented**
 - 🟡 **Partially addressed** (foundation added; content/clinical validation still needed)
 - ⬜ **Recommended** (not yet implemented)
 
@@ -30,135 +30,161 @@ therapy" app contained **no speech** at all.
 
 | # | Finding | Severity | Status |
 |---|---------|----------|--------|
-| 1 | No speech: no text-to-speech, no audio, no voice capture | Critical | 🟡 TTS added; voice capture ⬜ |
-| 2 | Multiple choice tests *recognition*, not word *retrieval* | High | 🟡 |
+| 1 | No speech: no text-to-speech, no audio, no voice capture | Critical | ✅ |
+| 2 | Multiple choice tests *recognition*, not word *retrieval* | High | ✅ (36 pictures to name) |
 | 3 | Exact-string scoring rejects normal aphasic near-misses | High | ✅ |
 | 4 | Cueing was backwards (hints only *after* failure) | High | ✅ |
-| 5 | Typed-text answers gate out users with agraphia/hemiparesis | High | 🟡 (TTS + cues reduce reliance; speech ⬜) |
-| 6 | Mandatory account/login is an access barrier | High | ✅ (no-login practice mode) |
-| 7 | "Comprehension"/"Reading" conflated; no auditory comprehension | Medium | 🟡 (TTS enables it; content ⬜) |
-| 8 | No personalization to aphasia type/severity; no adaptivity | Medium | ⬜ |
-| 9 | Forced light mode; low contrast; claims unmet | Medium | ⬜ |
-| 10 | Dead settings toggles (haptics/sound not wired) | Low | ⬜ |
-| 11 | Risk of machine-translating clinical stimuli | Medium | ⬜ (UI-only translation documented) |
+| 5 | Typed-text answers gate out users with agraphia/hemiparesis | High | ✅ (speaking or self-check instead) |
+| 6 | Mandatory account/login is an access barrier | High | ✅ |
+| 7 | "Comprehension"/"Reading" conflated; no auditory comprehension | Medium | ✅ |
+| 8 | No personalization to aphasia type/severity; no adaptivity | Medium | 🟡 (adapts per skill; no formal assessment) |
+| 9 | Forced light mode; low contrast; claims unmet | Medium | ✅ |
+| 10 | Dead settings toggles (haptics/sound not wired) | Low | ✅ |
+| 11 | Risk of machine-translating clinical stimuli | Medium | 🟡 (own Polish content; needs review) |
+| 12 | A cue appeared after an error, but the answer was already locked | High | ✅ |
+| 13 | Tolerance also applied to choices: "hat" passed for "cat" | High | ✅ |
+| 14 | Polish users got English exercises and cues, read by a Polish voice | High | ✅ |
+| 15 | Stopping lost the session; no connection lost the result | High | ✅ |
+
+**What still needs a clinician** before use with patients: the words, hints and phrases in
+both languages, the scoring tolerance, and the thresholds for repetition and difficulty.
+All of them are engineering defaults.
 
 ---
 
 ## Detailed findings
 
 ### 1. A "speech therapy" app with no speech — Critical
-**Files:** `Services/SpeechService.swift` (new), `Views/ExerciseSessionView.swift`
+**Files:** `Services/SpeechService.swift`, `Services/SpeechRecognitionService.swift`,
+`Views/AnswerInputViews.swift`
 There was no microphone, recording, speech recognition, or text-to-speech anywhere;
 the `voiceResponse` / `audioURL` model fields were unused, and a "voice" exercise
 silently fell back to a text field.
-- ✅ **Added `SpeechService`** (AVSpeechSynthesizer) with read-aloud of prompts and
-  every answer option, a slightly reduced speech rate, and per-language voices.
-- ⬜ **Still needed:** voice capture for naming/repetition (record + self-compare, or
-  on-device `SFSpeechRecognizer` with approximate scoring). This is the next biggest
-  lever and requires `NSMicrophoneUsageDescription` + `NSSpeechRecognitionUsageDescription`.
+- ✅ **Read-aloud** of prompts, options and cues, at three speeds. When no voice is
+  installed for a language, nothing is read: a wrong voice confuses more than silence.
+- ✅ **Answering by voice.** The recogniser is told which word to expect, all of its readings
+  are scored and the best one counts, and it never cuts anyone off. Silence is not
+  scored as an error. Audio stays on the device where the system supports it, and Settings
+  says whether it does.
+- ✅ **Self-check.** Published accuracy for aphasic naming is roughly 80–90%, with large
+  differences between people [3, 4], so recognition must not have the last word. The
+  person can always hear the answer and judge their own attempt.
 
 ### 2. Multiple choice tests recognition, not retrieval — High
-**Files:** `Models/TherapySession.swift`, `Views/ExerciseSessionView.swift`
+**Files:** `Services/WordBank.swift`, `Services/LocalContent.swift`
 Anomia (word-finding) is the most common aphasia symptom, and naming is a *production*
 task. Choosing the right word among four options trains recognition, which is usually
 more preserved, so progress can look good without training the impaired skill.
-- 🟡 **Foundation:** fill-in (typed/spoken) items now get cueing + approximate scoring,
-  making open production viable. Reserve multiple choice for comprehension/matching.
-- ⬜ **Still needed:** picture-naming items with spoken responses; author content that
-  distinguishes naming (produce) from comprehension (recognize).
+- ✅ **36 pictures to name** on three levels, plus naming from a description. Multiple choice
+  is only used for listening and reading.
+- 🟡 **Validate:** name agreement of the pictures (emoji) has not been measured.
 
-### 3. Exact-string scoring — High
-**File:** `Services/TherapyEngine.swift` (new), `Views/ExerciseSessionView.swift`
-`checkAnswer` used `selectedAnswer == correctAnswer`. Aphasic responses include
-phonemic paraphasias ("cay"→"cake"), self-corrections, and spelling slips (agraphia).
-- ✅ **Added `AnswerEvaluator`**: normalizes case/diacritics/punctuation, credits
-  self-corrections ("it's a cake" → "cake"), and accepts small edit-distance near-misses
-  as **"Almost!"** (credited). Three-state feedback (Correct / Almost / Incorrect) replaces
-  the binary right/wrong.
-- 🟡 **Validate:** the 25%-of-length edit-distance tolerance is an engineering default;
-  an SLP should confirm it per task type.
+### 3. Scoring — High
+**File:** `Services/TherapyEngine.swift`
+Aphasic responses include phonemic paraphasias ("cay"→"cake"), self-corrections, and
+spelling slips (agraphia).
+- ✅ Near-misses are credited as **"Almost!"**: case, accents, punctuation, self-corrections,
+  repeated letters, and small edits (a quarter of the letters).
+- ✅ **Tightened after testing:** no tolerance for words of up to three letters or for choices
+  from a list, and another known word is never a slip. Before, "horse" passed for
+  "house" and "jajko" (egg) for "jabłko" (apple).
+- ✅ Synonyms ("bike", "auto") are fully correct.
+- 🟡 **Validate:** the 25% tolerance, per type of task.
 
 ### 4. Cueing hierarchy — High
-**File:** `Services/TherapyEngine.swift` (new), `Views/ExerciseSessionView.swift`
-Hints previously appeared only *after* a wrong answer. Evidence-based naming therapy
-uses graduated cues to *elicit* the word.
-- ✅ **Added `CueGenerator`** producing an ordered hierarchy: **semantic → first sound
-  → number of beats (syllables) → partial spelling → whole word (modelled aloud)**.
-  A "Need a hint?" button steps through it *before* answering; an additional cue is
-  auto-revealed after an error. Cues are spoken via TTS. Hints used per session are tracked.
-- 🟡 **Validate:** the semantic cue uses author-provided `hints`; wording should be
-  reviewed. Mirrors Semantic Feature Analysis (SFA) / Phonological Components Analysis (PCA).
+**Files:** `Services/TherapyEngine.swift`, `Services/Phonology.swift`, `Services/SessionEngine.swift`
+- ✅ An ordered hierarchy: **meaning → what sets it apart → first sound → syllables →
+  partial spelling → whole word (modelled aloud)**, on request or after an error.
+- ✅ After an error the person **tries again** with the next cue, up to three times, and only
+  then hears the answer. The answer field used to be locked as soon as the cue appeared.
+- ✅ Sounds and syllables follow the language: "szafa" starts with "sz", "morze" has two
+  syllables. Languages without such rules get no syllable cue rather than a wrong one.
+- ✅ Trying first and asking for help second also matches the finding that retrieval practice
+  beats errorless learning for naming [1].
 
 ### 5. Typed-text answers — High
-**File:** `Views/ExerciseSessionView.swift`
+**File:** `Views/AnswerInputViews.swift`
 Writing is commonly impaired and hemiparesis often affects the dominant hand.
-- 🟡 Read-aloud + cueing + approximate scoring reduce the penalty for imperfect typing.
-- ⬜ **Still needed:** spoken responses as a first-class input so typing is optional.
+- ✅ Speaking comes first, typing is optional, and self-check needs neither.
 
 ### 6. Mandatory login — High
-**Files:** `Services/AuthenticationManager.swift`, `Views/ContentView.swift`,
-`Views/AuthenticationView.swift`, `Services/LocalContent.swift` (new)
-An email/password gate is a serious barrier for users with writing/memory deficits.
-- ✅ **Added a no-login "Practice without an account" mode**: a guest can immediately
-  practice using built-in `SampleContent`, with progress stored locally
-  (`LocalProgressStore`) and surfaced on Home/Progress. The app also falls back to this
-  content when the backend is unreachable, so screens are never a dead spinner.
+**Files:** `Views/AuthenticationView.swift`, `Services/AuthenticationManager.swift`
+- ✅ **"Practice without an account"** is the first and largest button, and is remembered.
+- ✅ The language can be chosen before logging in and follows the device by default.
 - ⬜ **Still needed:** caregiver-assisted / passwordless onboarding for the account path.
 
 ### 7. Comprehension vs. reading; auditory comprehension — Medium
-**Files:** content (backend / `Services/LocalContent.swift`)
-Without audio, "comprehension" was reading-only.
-- 🟡 TTS now makes auditory comprehension possible (hear a prompt, choose/point).
-- ⬜ **Still needed:** items explicitly designed for *auditory* comprehension.
+**Files:** `Services/LocalContent.swift`, `Views/ExercisePromptView.swift`
+- ✅ **Listening tasks** play the word and hide its text until the answer. Pictures are
+  unrelated on the easy level and from one group on the medium level; the hard level uses
+  descriptions.
+- ✅ **Reading tasks** never read the word aloud by themselves; hearing it is a cue.
 
-### 8. No personalization / adaptivity — Medium
-**Files:** `Models/`, a future `TherapyPlan` service
+### 8. Personalization / adaptivity — Medium
+**File:** `Services/PracticePlanner.swift`
 Aphasia is heterogeneous (Broca's, Wernicke's, anomic, conduction, global, PPA…).
-Static difficulty labels and fixed item sets don't adapt.
-- ⬜ **Recommended:** a brief baseline, deficit-aware item selection, adaptive difficulty,
-  and spaced repetition that re-surfaces missed items (massed practice improves outcomes).
+- ✅ **Daily practice** with spaced repetition: a missed word returns the same day, a known one
+  after 3, 7 and 14 days. In a study with four people, spaced naming practice was better
+  retained than massed practice [1]; this is promising, not settled.
+- ✅ **A level per skill**, because aphasia affects skills unevenly.
+- ⬜ **Still needed:** a baseline assessment and a clinician's view of the results.
 
 ### 9. Visual accessibility — Medium
-**Files:** `AphasiaTherapyApp.swift` (`.preferredColorScheme(.light)`), views using
-`Color.white` cards
-Light mode is forced and contrast is low, despite README claims of "high contrast ready".
-- ⬜ **Recommended:** respect system appearance, add a high-contrast / large-text theme,
-  more white space, one idea per screen (Aphasia Institute / Stroke Association guidance).
+**Files:** `Utilities/Palette.swift`, `Utilities/Theme.swift`
+- ✅ Light, dark and high-contrast colors and a large-text setting. Contrast is tested: at least
+  4.5:1 for text (WCAG AA), 7:1 with high contrast on.
+- ✅ Main buttons are at least 56 points high, results never rely on color alone, and VoiceOver
+  does not read out the name of a picture that is to be named.
 
-### 10. Dead settings toggles — Low
-**File:** `Views/ProfileView.swift`
-"Sound effects" and "Haptic feedback" toggles are stored but never gate behavior
-(haptics fire regardless; there is no sound).
-- ⬜ **Recommended:** wire them to `HapticManager`/`SpeechService`, or remove them.
+### 10. Settings — Low
+**Files:** `Views/SettingsView.swift`, `Models/AppPreferences.swift`
+None of the toggles did anything, and none was remembered.
+- ✅ Every setting works and is kept: speed of speech, reading aloud, sounds, vibration, saving
+  unfinished sessions, and a daily reminder.
 
 ### 11. Translation of clinical content — Medium
-**Files:** `Services/TranslationService.swift`, `Services/LocalizationManager.swift`
-UI-label translation via LLM is fine. Therapy *stimuli* (rhyme, first-sound, syllable
-tasks; word frequency; picturability) are language-specific and must not be machine
-translated. Current exercise content is fetched per-language from the backend (correct),
-but the "AI translation for 36+ languages" positioning should never be applied to stimuli
-without per-language clinician review.
+**Files:** `Services/WordBank.swift`, `Services/LocalizationManager.swift`
+Therapy *stimuli* (first-sound and syllable tasks; word frequency; picturability) are
+language-specific and must not be machine translated.
+- ✅ Polish and English exercises are written separately, with their own synonyms, hints and
+  sentences. AI translation only ever applies to buttons and menus.
+- ⬜ **Still needed:** review by a speech-language therapist (neurologopeda) in each language.
+
+### 12–15. Found while testing — High
+- ✅ **12, 13:** see findings 4 and 3.
+- ✅ **14:** exercises, cues and the reading voice now share one language, whatever language
+  the interface uses.
+- ✅ **15:** an unfinished session can be continued for a week. Results that cannot be sent
+  wait on the device. Fatigue is common after a stroke; stopping should cost nothing.
 
 ---
 
-## What this change set implemented (Part B)
+## Highest-value next steps
 
-1. **Read-aloud (TTS)** — `SpeechService` + Listen buttons on prompts and options.
-2. **Approximate scoring** — `AnswerEvaluator` + 3-state Correct/Almost/Incorrect feedback.
-3. **Cueing hierarchy** — `CueGenerator` + on-demand "Need a hint?" that elicits before failure.
-4. **No-login practice mode** — guest flow + `SampleContent` + `LocalProgressStore`, plus
-   offline fallback for logged-in users.
-
-## Highest-value next steps (not yet implemented)
-
-1. **Voice capture** for naming/repetition (mic + optional on-device recognition).
-2. **Picture-naming production** items (vs. recognition).
-3. **Baseline + adaptive difficulty + spaced repetition.**
-4. **Accessibility theme**: high-contrast/dark, large text, reduced time pressure.
-5. **SLP-authored, per-language content** and confirmation of scoring/cue wording.
+1. **Review by a speech-language therapist** of the content, scoring and thresholds, in both
+   languages.
+2. **Trial with a few people with aphasia**, above all of answering by voice.
+3. **Baseline assessment** and a report that can be shared with a therapist.
+4. **More words.** 36 pictures last for a few weeks of daily practice.
 
 ## References (frameworks this aligns with)
 - Aphasia Institute — Supported Conversation for Adults with Aphasia (SCA™); aphasia-friendly formatting.
 - Stroke Association / Aphasia-friendly communication guidelines.
 - Naming treatments: Semantic Feature Analysis (SFA), Phonological Components Analysis (PCA), cueing hierarchies.
 - Dosage: intensive / constraint-induced aphasia therapy literature.
+
+Studies cited above:
+
+1. Middleton EL, Schwartz MF, Rawson KA, Traut H, Verkuilen J (2016). *Towards a theory of
+   learning for naming rehabilitation: retrieval practice and spacing effects.* JSLHR 59,
+   1111–1122. https://pubs.asha.org/doi/10.1044/2016_JSLHR-L-15-0303
+2. Ericson et al. (2025), Brain Sciences 15(2), 122: self-administered computer and tablet
+   treatments can be effective in chronic aphasia. https://www.mdpi.com/2076-3425/15/2/122
+   The evidence is mixed: a meta-analysis of naming treatments found no significant effect
+   for self-managed computerized therapy.
+   https://apps.asha.org/EvidenceMaps/Articles/ArticleSummary/08bca9a6-f272-f011-815b-005056834e2b
+3. NUVA, a naming utterance verifier for aphasia treatment (2021): 83.6–93.6% accuracy across
+   eight people. https://pmc.ncbi.nlm.nih.gov/articles/PMC8117974/
+4. Tablet-based therapy with speech recognition for apraxia of speech with aphasia (2019):
+   about 80% agreement with human raters, five people.
+   https://pubs.asha.org/doi/10.1044/2018_AJSLP-MSC18-18-0109

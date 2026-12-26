@@ -16,10 +16,9 @@ class APIClient: ObservableObject {
     private let session: URLSession
     private var cancellables = Set<AnyCancellable>()
 
-    init(baseURL: String = "http://localhost:8000") {
+    init(baseURL: String = "http://localhost:8000", configuration: URLSessionConfiguration = .default) {
         self.baseURL = baseURL
 
-        let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = 30
         configuration.timeoutIntervalForResource = 300
         self.session = URLSession(configuration: configuration)
