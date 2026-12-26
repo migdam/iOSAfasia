@@ -164,6 +164,10 @@ final class PracticeFlowTests: XCTestCase {
         settle(button("self-check"))
         capture("Typing")
         XCTAssertTrue(button("self-check").isHittable, "all ways to answer must stay above the keyboard")
+        #if !targetEnvironment(macCatalyst)
+        XCTAssertGreaterThanOrEqual(app.images["picture"].frame.minY, app.navigationBars["Nazwij obrazek 1"].frame.maxY - 8,
+                                    "and so must what is to be named")
+        #endif
         button("self-check").tap()
         XCTAssertTrue(button("self_check_yes").waitForExistence(timeout: 5))
         XCTAssertFalse(button("check").exists, "what was typed before is not an answer")

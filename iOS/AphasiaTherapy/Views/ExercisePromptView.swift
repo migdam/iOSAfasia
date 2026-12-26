@@ -80,43 +80,10 @@ struct ExercisePromptView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            if let emoji = exercise.emoji, !emoji.isEmpty {
-                // VoiceOver adds that it is an image.
-                EmojiPicture(emoji: emoji, size: pictureSize)
-                    .accessibilityLabel(phrases.text("picture_to_name"))
-                    .accessibilityIdentifier("picture")
-            }
-
-            if let imageURL = exercise.imageURL.flatMap(URL.init(string:)) {
-                AsyncImage(url: imageURL) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFit()
-                    } else if phase.error != nil {
-                        Image(systemName: "photo")
-                            .textStyle(.largeTitle)
-                            .foregroundColor(theme.secondaryText)
-                    } else {
-                        ProgressView()
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: isCompact ? 130 : 200)
-                .accessibilityLabel(phrases.text("picture_to_name"))
-            }
-
-            if showsText {
-                HStack(spacing: 12) {
-                    Text(prompt)
-                        .textStyle(exercise.isAudioFirst || skill == .reading || skill == .repetition ? .largeTitle : .title2)
-                        .fontWeight(.semibold)
-                        .foregroundColor(theme.text)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityIdentifier("prompt")
-                    if offersListening, !exercise.isAudioFirst {
-                        listenButton { Image(systemName: "speaker.wave.2.fill").textStyle(.title2) }
-                            .buttonStyle(.compactSecondary)
-                    }
+            if hasPicture || showsText {
+                pictureAndQuestion {
+                    picture
+                    if showsText { question }
                 }
             }
 
@@ -127,6 +94,58 @@ struct ExercisePromptView: View {
             }
         }
         .card()
+    }
+
+    private var hasPicture: Bool { !(exercise.emoji ?? "").isEmpty || exercise.imageURL != nil }
+
+    /// Side by side where every line counts, as above the keyboard of a phone: what is to
+    /// be named has to stay in view.
+    private var pictureAndQuestion: AnyLayout {
+        isCompact && sizeClass != .regular
+            ? AnyLayout(HStackLayout(spacing: 12))
+            : AnyLayout(VStackLayout(spacing: 16))
+    }
+
+    @ViewBuilder
+    private var picture: some View {
+        if let emoji = exercise.emoji, !emoji.isEmpty {
+            // VoiceOver adds that it is an image.
+            EmojiPicture(emoji: emoji, size: pictureSize)
+                .accessibilityLabel(phrases.text("picture_to_name"))
+                .accessibilityIdentifier("picture")
+        }
+        if let imageURL = exercise.imageURL.flatMap(URL.init(string:)) {
+            AsyncImage(url: imageURL) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFit()
+                } else if phase.error != nil {
+                    Image(systemName: "photo")
+                        .textStyle(.largeTitle)
+                        .foregroundColor(theme.secondaryText)
+                } else {
+                    ProgressView()
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: isCompact ? 130 : 200)
+            .accessibilityLabel(phrases.text("picture_to_name"))
+        }
+    }
+
+    private var question: some View {
+        HStack(spacing: 12) {
+            Text(prompt)
+                .textStyle(exercise.isAudioFirst || skill == .reading || skill == .repetition ? .largeTitle : .title2)
+                .fontWeight(.semibold)
+                .foregroundColor(theme.text)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("prompt")
+            if offersListening, !exercise.isAudioFirst {
+                listenButton { Image(systemName: "speaker.wave.2.fill").textStyle(.title2) }
+                    .buttonStyle(.compactSecondary)
+            }
+        }
     }
 
     private func listenButton<Content: View>(@ViewBuilder label: () -> Content) -> some View {
