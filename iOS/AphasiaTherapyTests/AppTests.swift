@@ -178,12 +178,13 @@ final class AppTests: XCTestCase {
     func testReadingAloudStartsAndEnds() async throws {
         let speech = SpeechService.shared
         try XCTSkipUnless(speech.canSpeak("pl"), "no Polish voice here")
-        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType.rawValue)
-        try XCTSkipIf(outputs.isEmpty, "nothing to hear it with, as on some test machines")
+        // On some test machines there is nothing to hear it with, and it never ends.
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType)
+        try XCTSkipIf(outputs.allSatisfy { $0 == .virtual }, "no real audio output here")
         speech.speak("kot", languageCode: "pl")
         XCTAssertTrue(speech.isSpeaking)
         for _ in 0..<400 where speech.isSpeaking { try await Task.sleep(nanoseconds: 100_000_000) }
-        XCTAssertFalse(speech.isSpeaking, "still reading after 40 s, through \(outputs)")
+        XCTAssertFalse(speech.isSpeaking, "still reading after 40 s, through \(outputs.map(\.rawValue))")
     }
 
     /// The microphone would hear the app itself and might take that for the answer.
