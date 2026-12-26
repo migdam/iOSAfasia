@@ -12,10 +12,21 @@ struct MainTabView: View {
 
     @EnvironmentObject private var localizationManager: LocalizationManager
     @State private var selectedTab = Tab.home
+    @State private var generation = 0
+
+    /// TEMPORARY: compares ways to make the tabs in the title bar of a Mac follow.
+    private func browse() {
+        switch ProcessInfo.processInfo.environment["UITEST_TABS"] {
+        case "later": DispatchQueue.main.async { selectedTab = .sessions }
+        case "rebuild": selectedTab = .sessions; generation += 1
+        case "rebuild later": selectedTab = .sessions; DispatchQueue.main.async { generation += 1 }
+        default: selectedTab = .sessions
+        }
+    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            HomeView(onBrowse: { selectedTab = .sessions })
+            HomeView(onBrowse: browse)
                 .tabItem { Label(localizationManager.localize("home"), systemImage: "house.fill") }
                 .tag(Tab.home)
 
@@ -31,6 +42,7 @@ struct MainTabView: View {
                 .tabItem { Label(localizationManager.localize("profile"), systemImage: "gearshape.fill") }
                 .tag(Tab.settings)
         }
+        .id(generation)
     }
 }
 

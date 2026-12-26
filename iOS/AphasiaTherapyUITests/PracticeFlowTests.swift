@@ -142,46 +142,52 @@ final class PracticeFlowTests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 120))
         let start = first.frame.minY
         capture("List")
-        #if targetEnvironment(macCatalyst)
-        measureScrolling(first)
-        #endif
         for _ in 0..<3 { scrollDown() }
         capture("List after scrolling")
         XCTAssertTrue(!first.exists || first.frame.minY < start - 50,
                       "still at \(first.frame.minY), started at \(start), window \(app.windows.firstMatch.frame)")
     }
 
-    #if targetEnvironment(macCatalyst)
-    /// TEMPORARY: finds out which way of scrolling reaches the list. The result is in the
-    /// names of the screenshots.
-    private func measureScrolling(_ card: XCUIElement) {
-        let window = app.windows.firstMatch
-        let areas = app.scrollViews.allElementsBoundByIndex
-        func box(_ element: XCUIElement) -> String {
-            let frame = element.frame
-            return "\(Int(frame.minX)) \(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))"
+    /// TEMPORARY: compares ways to make the tabs in the title bar of a Mac follow. The
+    /// result is in the names of the screenshots.
+    func testTabsFollow() {
+        func states() -> String {
+            ["Start", "Ćwiczenia"].map { name in
+                let found = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
+                return name + " " + found.allElementsBoundByIndex.map {
+                    "\($0.elementType.rawValue)=\($0.isSelected)=\($0.value.map { "\($0)" } ?? "nil")"
+                }.joined(separator: " ")
+            }.joined(separator: ", ")
         }
-        capture("M0 window \(box(window)), areas \(areas.map(box).joined(separator: ", "))")
-        guard let list = areas.max(by: { $0.frame.height < $1.frame.height }) else { return }
-        let ways: [(String, () -> Void)] = [
-            ("window -30", { window.scroll(byDeltaX: 0, deltaY: -30) }),
-            ("window -300", { window.scroll(byDeltaX: 0, deltaY: -300) }),
-            ("area -30", { list.scroll(byDeltaX: 0, deltaY: -30) }),
-            ("area -300", { list.scroll(byDeltaX: 0, deltaY: -300) }),
-            ("area +300", { list.scroll(byDeltaX: 0, deltaY: 300) }),
-            ("page down", { self.app.typeKey(.pageDown, modifierFlags: []) }),
-            ("arrow down", { self.app.typeKey(.downArrow, modifierFlags: []) }),
-            ("swipe", { list.swipeUp() })
-        ]
-        for (index, way) in ways.enumerated() {
-            let before = card.exists ? "\(Int(card.frame.minY))" : "gone"
-            way.1()
+        for (index, mode) in ["none", "later", "rebuild", "rebuild later"].enumerated() {
+            launch(tabs: mode)
+            enterWithoutAccount()
+            capture("T\(index)a \(mode), home, \(states())")
+            reach(button("browse")).tap()
+            XCTAssertTrue(button("session-pl-naming-beginner-1").waitForExistence(timeout: 60))
             Thread.sleep(forTimeInterval: 1.5)
-            let after = card.exists ? "\(Int(card.frame.minY))" : "gone"
-            capture("M\(index + 1) \(way.0), from \(before) to \(after)")
+            capture("T\(index)b \(mode), list, \(states())")
+            openTab("Start")
+            Thread.sleep(forTimeInterval: 1.5)
+            let isHome = button("start-daily").exists && button("start-daily").isHittable
+            capture("T\(index)c \(mode), back home \(isHome), \(states())")
         }
+
+        // An exercise hides the tabs and shows them again.
+        launch()
+        enterWithoutAccount()
+        openTab("Ćwiczenia")
+        reach(button("session-pl-naming-beginner-1")).tap()
+        XCTAssertTrue(button("skip").waitForExistence(timeout: 60))
+        capture("T8a in an exercise, \(states())")
+        button("leave").tap()
+        XCTAssertTrue(button("session-pl-naming-beginner-1").waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1.5)
+        capture("T8b after an exercise, \(states())")
+        openTab("Start")
+        Thread.sleep(forTimeInterval: 1.5)
+        capture("T8c home, \(button("start-daily").isHittable), \(states())")
     }
-    #endif
 
     func testTheListCanBeFiltered() {
         launch()
@@ -289,12 +295,14 @@ final class PracticeFlowTests: XCTestCase {
         language: String = "pl",
         reset: Bool = true,
         speech: String? = nil,
-        preferences: String? = nil
+        preferences: String? = nil,
+        tabs: String? = nil
     ) {
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language]
         app.launchEnvironment = ["UITEST_RESET": reset ? "1" : "0"]
         app.launchEnvironment["UITEST_SPEECH"] = speech
         app.launchEnvironment["UITEST_PREFERENCES"] = preferences
+        app.launchEnvironment["UITEST_TABS"] = tabs
         app.launch()
     }
 
@@ -327,8 +335,9 @@ final class PracticeFlowTests: XCTestCase {
 
     private func scrollDown() {
         #if targetEnvironment(macCatalyst)
-        // In small steps: a large one jumps from the start of a list to its end.
-        app.windows.firstMatch.scroll(byDeltaX: 0, deltaY: -30)
+        // Has to be sent to the list; the window does not pass it on.
+        let lists = app.scrollViews.allElementsBoundByIndex + app.collectionViews.allElementsBoundByIndex
+        lists.filter(\.isHittable).max { $0.frame.height < $1.frame.height }?.scroll(byDeltaX: 0, deltaY: -200)
         #else
         app.swipeUp(velocity: .slow)
         #endif
