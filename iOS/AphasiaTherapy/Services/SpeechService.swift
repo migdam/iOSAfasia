@@ -30,7 +30,7 @@ final class SpeechService: NSObject, ObservableObject {
     /// Makes the system load its list of voices, which can take a moment the first
     /// time, before a screen needs it.
     static func warmUp() {
-        DispatchQueue.global(qos: .userInitiated).async { _ = timed("warmUp speechVoices") { AVSpeechSynthesisVoice.speechVoices() } }
+        DispatchQueue.global(qos: .userInitiated).async { _ = AVSpeechSynthesisVoice.speechVoices() }
     }
 
     /// Speaks the given text at the speed chosen in the settings.
@@ -51,8 +51,11 @@ final class SpeechService: NSObject, ObservableObject {
         utterance.preUtteranceDelay = delay
         current = utterance
         isSpeaking = true
-        AudioSession.prepareForPlayback()
-        timed("speak") { synthesizer.speak(utterance) }
+        AudioSession.prepareForPlayback {
+            // It may have been stopped, or replaced by a newer text, in the meantime.
+            guard utterance === self.current else { return }
+            self.synthesizer.speak(utterance)
+        }
     }
 
     func stop() {
@@ -75,10 +78,10 @@ final class SpeechService: NSObject, ObservableObject {
         if let known = voices[languageCode] { return known }
         let tag = Self.bcp47(for: languageCode)
         // Prefer a natural-sounding voice if the person has downloaded one.
-        let better = timed("speechVoices \(languageCode)") { AVSpeechSynthesisVoice.speechVoices() }
+        let better = AVSpeechSynthesisVoice.speechVoices()
             .filter { $0.language == tag && $0.quality != .default }
             .max { $0.quality.rawValue < $1.quality.rawValue }
-        let voice = better ?? timed("voice \(tag)") { AVSpeechSynthesisVoice(language: tag) }
+        let voice = better ?? AVSpeechSynthesisVoice(language: tag)
         voices[languageCode] = .some(voice)
         return voice
     }
@@ -142,22 +145,39 @@ extension SpeechService: AVSpeechSynthesizerDelegate {
 // MARK: - Audio session
 
 /// Shares the device's audio between reading aloud, sounds and the microphone.
+///
+/// The system can take a second or longer to answer. It is therefore asked in the
+/// background, where the screen does not have to wait, and one request at a time.
 enum AudioSession {
+    private static let queue = DispatchQueue(label: "AudioSession", qos: .userInitiated)
+
     /// Heard even when the ringer is silent; other audio is lowered, not stopped.
-    static func prepareForPlayback() {
-        let session = AVAudioSession.sharedInstance()
-        timed("setCategory") { try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers]) }
-        timed("setActive") { try? session.setActive(true) }
+    /// Calls `play` on the main thread once everything is ready.
+    static func prepareForPlayback(then play: @escaping () -> Void) {
+        queue.async {
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+            try? session.setActive(true)
+            DispatchQueue.main.async { play() }
+        }
     }
 
-    static func prepareForRecording() throws {
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
-        try session.setActive(true, options: .notifyOthersOnDeactivation)
+    static func prepareForRecording() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            queue.async {
+                continuation.resume(with: Result {
+                    let session = AVAudioSession.sharedInstance()
+                    try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
+                    try session.setActive(true, options: .notifyOthersOnDeactivation)
+                })
+            }
+        }
     }
 
     /// Lets music or a podcast return to its normal volume.
     static func release() {
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        queue.async {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 }

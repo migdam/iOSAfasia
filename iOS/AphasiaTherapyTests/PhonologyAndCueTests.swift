@@ -97,18 +97,21 @@ final class PhonologyAndCueTests: XCTestCase {
     func testListeningCuesDoNotPointAtTheAnswer() throws {
         let cues = CueGenerator.cues(for: try exercise("pl", "listen-cat"), language: "pl")
         XCTAssertEqual(cues.map(\.kind), [.semantic, .writtenPrompt])
+        XCTAssertFalse(cues.contains(where: \.isMeantToBeHeard), "these are for reading")
     }
 
     func testReadingCanBeSupportedByHearingTheWord() throws {
         let cues = CueGenerator.cues(for: try exercise("en", "read-bread"), language: "en")
         XCTAssertEqual(cues.map(\.kind), [.semantic, .spokenPrompt])
         XCTAssertEqual(cues.last?.spoken, "bread")
+        XCTAssertEqual(cues.last?.isMeantToBeHeard, true)
     }
 
     func testRepetitionOffersASlowerModel() throws {
         let cues = CueGenerator.cues(for: try exercise("pl", "repeat-morning"), language: "pl")
         XCTAssertEqual(cues.map(\.kind), [.slowModel, .syllable])
         XCTAssertEqual(cues.first?.spoken, "Dzień dobry.")
+        XCTAssertEqual(cues.first?.isMeantToBeHeard, true, "\"slower\" says nothing on paper")
     }
 
     func testCuesWithoutAnAnswerKeyAreTheHints() {

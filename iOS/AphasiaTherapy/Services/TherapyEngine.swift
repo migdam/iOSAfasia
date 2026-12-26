@@ -260,6 +260,9 @@ struct Cue: Identifiable, Equatable {
     let text: String
     /// What to read aloud, or nil when hearing the cue would not help.
     let spoken: String?
+
+    /// Whether the cue is of little use when it is only read, so it is spoken at once.
+    var isMeantToBeHeard: Bool { [.wholeWord, .spokenPrompt, .slowModel].contains(kind) }
 }
 
 enum CueGenerator {

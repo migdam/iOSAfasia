@@ -16,6 +16,7 @@ struct SettingsView: View {
 
     @State private var isAskingToLogOut = false
     @State private var isReminderNotAllowed = false
+    @State private var isVoiceOnDevice: Bool?
 
     private var phrases: Phrasebook { localizationManager.phrasebook }
     /// Exercises are spoken and recognised in this language.
@@ -46,6 +47,9 @@ struct SettingsView: View {
             }
         }
         .task(id: reminder) { await updateReminder() }
+        .task(id: contentLanguage) {
+            isVoiceOnDevice = await SpeechRecognitionService.worksOnDevice(for: contentLanguage)
+        }
     }
 
     // MARK: - Account
@@ -121,9 +125,8 @@ struct SettingsView: View {
     /// What a patient says is sensitive, so it should be clear where it goes.
     @ViewBuilder
     private var voiceNote: some View {
-        if SpeechRecognitionService.isSupported(for: contentLanguage) {
-            Text(SpeechRecognitionService.worksOnDevice(for: contentLanguage)
-                 ? phrases.text("voice_on_device") : phrases.text("voice_on_server"))
+        if let isVoiceOnDevice {
+            Text(isVoiceOnDevice ? phrases.text("voice_on_device") : phrases.text("voice_on_server"))
                 .textStyle(.body)
                 .foregroundColor(theme.text)
         }

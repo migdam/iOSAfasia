@@ -79,7 +79,7 @@ final class PracticeFlowTests: XCTestCase {
     func testRepeatingAPhraseAndCheckingYourself() {
         launch()
         enterWithoutAccount()
-        open(session: "pl-repetition-intermediate-1")
+        open(session: "pl-repetition-intermediate-1", level: "Średnie")
         XCTAssertEqual(text("prompt").label, "Dzień dobry.")
         XCTAssertFalse(app.textFields["answer-field"].exists, "repeating is about speaking")
         capture("Repeating")
@@ -130,6 +130,68 @@ final class PracticeFlowTests: XCTestCase {
         capture("Continue where you stopped")
         button("resume").tap()
         XCTAssertTrue(app.staticTexts["Pytanie 3 z 8"].waitForExistence(timeout: 5))
+    }
+
+    // MARK: - Finding an exercise
+
+    func testTheListScrolls() {
+        launch()
+        enterWithoutAccount()
+        reach(button("browse")).tap()
+        let first = button("session-pl-naming-beginner-1")
+        XCTAssertTrue(first.waitForExistence(timeout: 120))
+        let start = first.frame.minY
+        capture("List")
+        #if targetEnvironment(macCatalyst)
+        measureScrolling(first)
+        #endif
+        for _ in 0..<3 { scrollDown() }
+        capture("List after scrolling")
+        XCTAssertTrue(!first.exists || first.frame.minY < start - 50,
+                      "still at \(first.frame.minY), started at \(start), window \(app.windows.firstMatch.frame)")
+    }
+
+    #if targetEnvironment(macCatalyst)
+    /// TEMPORARY: finds out which way of scrolling reaches the list. The result is in the
+    /// names of the screenshots.
+    private func measureScrolling(_ card: XCUIElement) {
+        let window = app.windows.firstMatch
+        let areas = app.scrollViews.allElementsBoundByIndex
+        func box(_ element: XCUIElement) -> String {
+            let frame = element.frame
+            return "\(Int(frame.minX)) \(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))"
+        }
+        capture("M0 window \(box(window)), areas \(areas.map(box).joined(separator: ", "))")
+        guard let list = areas.max(by: { $0.frame.height < $1.frame.height }) else { return }
+        let ways: [(String, () -> Void)] = [
+            ("window -30", { window.scroll(byDeltaX: 0, deltaY: -30) }),
+            ("window -300", { window.scroll(byDeltaX: 0, deltaY: -300) }),
+            ("area -30", { list.scroll(byDeltaX: 0, deltaY: -30) }),
+            ("area -300", { list.scroll(byDeltaX: 0, deltaY: -300) }),
+            ("area +300", { list.scroll(byDeltaX: 0, deltaY: 300) }),
+            ("page down", { self.app.typeKey(.pageDown, modifierFlags: []) }),
+            ("arrow down", { self.app.typeKey(.downArrow, modifierFlags: []) }),
+            ("swipe", { list.swipeUp() })
+        ]
+        for (index, way) in ways.enumerated() {
+            let before = card.exists ? "\(Int(card.frame.minY))" : "gone"
+            way.1()
+            Thread.sleep(forTimeInterval: 1.5)
+            let after = card.exists ? "\(Int(card.frame.minY))" : "gone"
+            capture("M\(index + 1) \(way.0), from \(before) to \(after)")
+        }
+    }
+    #endif
+
+    func testTheListCanBeFiltered() {
+        launch()
+        enterWithoutAccount()
+        reach(button("browse")).tap()
+        XCTAssertTrue(button("session-pl-naming-beginner-1").waitForExistence(timeout: 120))
+        button("Trudne").tap()
+        XCTAssertTrue(button("session-pl-naming-advanced-1").waitForExistence(timeout: 10))
+        XCTAssertFalse(button("session-pl-naming-beginner-1").exists)
+        capture("Filtered list")
     }
 
     // MARK: - Languages and settings
@@ -239,21 +301,25 @@ final class PracticeFlowTests: XCTestCase {
     private func enterWithoutAccount() {
         XCTAssertTrue(button("practice-without-account").waitForExistence(timeout: 20))
         button("practice-without-account").tap()
-        XCTAssertTrue(button("start-daily").waitForExistence(timeout: 10))
+        // A simulator that has just started can take more than a minute to settle.
+        XCTAssertTrue(button("start-daily").waitForExistence(timeout: 120))
     }
 
-    private func open(session: String) {
+    /// Opens a session from the list, after choosing a level if one is given.
+    private func open(session: String, level: String? = nil) {
         reach(button("browse")).tap()
         let card = button("session-\(session)")
-        XCTAssertTrue(button("session-\(session.prefix(2))-naming-beginner-1").waitForExistence(timeout: 10))
+        XCTAssertTrue(button("session-\(session.prefix(2))-naming-beginner-1").waitForExistence(timeout: 120))
+        if let level { button(level).tap() }
         reach(card).tap()
-        XCTAssertTrue(button("skip").waitForExistence(timeout: 10))
+        XCTAssertTrue(button("skip").waitForExistence(timeout: 60))
     }
 
     /// Scrolls down until the element can be tapped.
     @discardableResult
     private func reach(_ element: XCUIElement) -> XCUIElement {
         for _ in 0..<40 where !(element.exists && element.isHittable) { scrollDown() }
+        if !(element.exists && element.isHittable) { capture("Cannot reach it") }
         XCTAssertTrue(element.exists && element.isHittable, "cannot reach \(element)")
         settle(element)
         return element

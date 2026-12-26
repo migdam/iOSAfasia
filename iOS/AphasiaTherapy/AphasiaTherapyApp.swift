@@ -6,33 +6,6 @@
 //
 
 import SwiftUI
-import os
-
-// TEMPORARY: finds out what blocks the app on its first start.
-let hangLog = Logger(subsystem: "com.aphasiatherapy.hang", category: "hang")
-let hangStart = Date()
-
-func timed<T>(_ name: String, _ work: () -> T) -> T {
-    let start = Date()
-    hangLog.notice("BEGIN \(name, privacy: .public) at \(start.timeIntervalSince(hangStart), privacy: .public) main=\(Thread.isMainThread, privacy: .public)")
-    let result = work()
-    hangLog.notice("END \(name, privacy: .public) after \(Date().timeIntervalSince(start), privacy: .public) s main=\(Thread.isMainThread, privacy: .public)")
-    return result
-}
-
-func watchMainThread() {
-    Thread.detachNewThread {
-        while true {
-            let sent = Date()
-            let answered = DispatchSemaphore(value: 0)
-            DispatchQueue.main.async { answered.signal() }
-            answered.wait()
-            let delay = Date().timeIntervalSince(sent)
-            if delay > 0.4 { hangLog.notice("MAIN BLOCKED \(delay, privacy: .public) s until \(Date().timeIntervalSince(hangStart), privacy: .public)") }
-            Thread.sleep(forTimeInterval: 0.2)
-        }
-    }
-}
 
 @main
 struct AphasiaTherapyApp: App {
@@ -45,7 +18,6 @@ struct AphasiaTherapyApp: App {
         #if DEBUG
         Self.prepareForInterfaceTests()
         #endif
-        watchMainThread()
         SpeechService.warmUp()
         _authManager = StateObject(wrappedValue: AuthenticationManager())
     }

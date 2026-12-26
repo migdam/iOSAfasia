@@ -38,8 +38,9 @@ final class FeedbackService {
     }
 
     private func play(_ sound: Data) {
-        AudioSession.prepareForPlayback()
-        player = try? AVAudioPlayer(data: sound, fileTypeHint: AVFileType.wav.rawValue)
-        player?.play()
+        AudioSession.prepareForPlayback {
+            self.player = try? AVAudioPlayer(data: sound, fileTypeHint: AVFileType.wav.rawValue)
+            self.player?.play()
+        }
     }
 }

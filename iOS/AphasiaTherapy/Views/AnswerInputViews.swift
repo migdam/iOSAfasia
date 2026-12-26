@@ -182,7 +182,9 @@ struct ProducedAnswerView: View {
     private var phrases: Phrasebook { localizationManager.phrasebook }
 
     var body: some View {
-        if recognizer.isActive {
+        if recognizer.state == .starting {
+            starting
+        } else if recognizer.state == .listening {
             listening
         } else {
             VStack(spacing: 12) {
@@ -222,6 +224,18 @@ struct ProducedAnswerView: View {
 
     private var canSpeak: Bool {
         recognizer.state != .notAllowed && recognizer.state != .unavailable
+    }
+
+    /// Not "Speak now": the microphone is not on yet, and the first sounds would be lost.
+    private var starting: some View {
+        VStack(spacing: 12) {
+            ProgressView()
+            Text(phrases.text("one_moment"))
+                .textStyle(.title2)
+                .foregroundColor(theme.text)
+        }
+        .frame(maxWidth: .infinity)
+        .card(tint: \.accent)
     }
 
     private var listening: some View {

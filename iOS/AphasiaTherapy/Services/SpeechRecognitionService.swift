@@ -43,6 +43,7 @@ final class SpeechRecognitionService: ObservableObject {
     private var readings: [String] = []
     private var isExpected: ([String]) -> Bool = { _ in false }
     private var onResult: ([String]) -> Void = { _ in }
+    private var starting: Task<Void, Never>?
     private var timer: Task<Void, Never>?
     private var settling: Task<Void, Never>?
 
@@ -75,21 +76,30 @@ final class SpeechRecognitionService: ObservableObject {
         }
         #endif
 
-        Task {
-            guard await SpeechPermission.request() else { return stop(as: .notAllowed) }
-            // The person may have left in the meantime.
-            guard state == .starting else { return }
-            guard let recognizer = Self.recognizer(for: language), recognizer.isAvailable else {
+        // Each step can take a while, and the person may move on in the meantime.
+        starting = Task {
+            let isAllowed = await SpeechPermission.request()
+            guard !Task.isCancelled else { return }
+            guard isAllowed else { return stop(as: .notAllowed) }
+
+            let isOnDevice = await Self.worksOnDevice(for: language)
+            guard !Task.isCancelled else { return }
+            guard let isOnDevice, let recognizer = Self.recognizer(for: language), recognizer.isAvailable else {
                 return stop(as: .unavailable)
             }
+
             do {
-                capture = try SpeechCapture(recognizer: recognizer, expected: expected) { [weak self] event in
+                try await AudioSession.prepareForRecording()
+                guard !Task.isCancelled else { return }
+                capture = try SpeechCapture(
+                    recognizer: recognizer, isOnDevice: isOnDevice, expected: expected
+                ) { [weak self] event in
                     Task { @MainActor [weak self] in self?.handle(event) }
                 }
                 state = .listening
                 timer = after(Self.maxDuration) { $0.finish() }
             } catch {
-                stop(as: .unavailable)
+                if !Task.isCancelled { stop(as: .unavailable) }
             }
         }
     }
@@ -108,9 +118,12 @@ final class SpeechRecognitionService: ObservableObject {
         stop(as: .idle)
     }
 
-    /// Whether speech is recognised on the device itself, so no audio leaves it.
-    static func worksOnDevice(for language: String) -> Bool {
-        timed("supportsOnDevice \(language)") { recognizer(for: language)?.supportsOnDeviceRecognition ?? false }
+    /// Whether speech is recognised on the device itself, so no audio leaves it, or nil
+    /// when it is not recognised at all. The system may need more than a second to
+    /// answer, so this must not be asked on the main thread.
+    nonisolated static func worksOnDevice(for language: String) async -> Bool? {
+        let locale = Locale(identifier: SpeechService.bcp47(for: language))
+        return await Task.detached { SFSpeechRecognizer(locale: locale)?.supportsOnDeviceRecognition }.value
     }
 
     static func isSupported(for language: String) -> Bool {
@@ -124,7 +137,7 @@ final class SpeechRecognitionService: ObservableObject {
 
     private static func recognizer(for language: String) -> SFSpeechRecognizer? {
         if let known = recognizers[language] { return known }
-        let recognizer = timed("SFSpeechRecognizer \(language)") { SFSpeechRecognizer(locale: Locale(identifier: SpeechService.bcp47(for: language))) }
+        let recognizer = SFSpeechRecognizer(locale: Locale(identifier: SpeechService.bcp47(for: language)))
         recognizers[language] = .some(recognizer)
         return recognizer
     }
@@ -158,13 +171,15 @@ final class SpeechRecognitionService: ObservableObject {
     }
 
     private func stop(as newState: State) {
+        starting?.cancel()
         timer?.cancel()
         settling?.cancel()
+        starting = nil
         timer = nil
         settling = nil
         capture?.cancel()
-        if capture != nil { AudioSession.release() }
         capture = nil
+        if isActive { AudioSession.release() }
         onResult = { _ in }
         state = newState
     }
@@ -210,7 +225,8 @@ private enum SpeechPermission {
 // MARK: - Microphone
 
 /// Owns the microphone and one recognition request. The system calls back on its own
-/// threads, so this is kept apart from the main actor.
+/// threads, so this is kept apart from the main actor. Needs an audio session that is
+/// ready for recording.
 private final class SpeechCapture {
     enum Event: Sendable {
         case heard([String], isFinal: Bool)
@@ -227,6 +243,7 @@ private final class SpeechCapture {
 
     init(
         recognizer: SFSpeechRecognizer,
+        isOnDevice: Bool,
         expected: [String],
         onEvent: @escaping @Sendable (Event) -> Void
     ) throws {
@@ -235,9 +252,8 @@ private final class SpeechCapture {
         request.taskHint = (expected.first ?? "").contains(" ") ? .dictation : .search
         request.addsPunctuation = false
         // What a patient says is private: keep it on the device wherever possible.
-        request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
+        request.requiresOnDeviceRecognition = isOnDevice
 
-        try AudioSession.prepareForRecording()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         // Tapping an input without channels would crash.

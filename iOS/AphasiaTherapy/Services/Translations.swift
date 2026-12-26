@@ -75,12 +75,9 @@ enum Translations {
         "continue": "Continue",
         "cancel": "Cancel",
         "save": "Save",
-        "edit": "Edit",
         "next": "Next",
-        "close": "Close",
         "loading": "Loading...",
         "start": "Start",
-        "ok": "OK",
         "open_settings": "Open Settings",
 
         // Authentication
@@ -117,7 +114,6 @@ enum Translations {
         "daily_practice_done": "Done for today. Well done!",
         "practice_more": "Practice more",
         "continue_session": "Continue where you stopped",
-        "start_over": "Start over",
         "browse_sessions": "All exercises",
         "recent_sessions": "Recent sessions",
         "offline_note": "No connection. Showing results from this device.",
@@ -173,6 +169,7 @@ enum Translations {
 
         // Answering by voice
         "say_it": "Say it",
+        "one_moment": "One moment…",
         "speak_now": "Speak now",
         "speak_now_desc": "Take your time.",
         "stop_recording": "I am done",
@@ -222,7 +219,6 @@ enum Translations {
 
         // Results
         "session_complete": "Session complete!",
-        "your_score": "Your score",
         "correct_answers": "Correct answers",
         "on_your_own": "On your own",
         "hints_used": "Hints used",
@@ -313,12 +309,9 @@ enum Translations {
         "continue": "Dalej",
         "cancel": "Anuluj",
         "save": "Zapisz",
-        "edit": "Edytuj",
         "next": "Dalej",
-        "close": "Zamknij",
         "loading": "Ładowanie...",
         "start": "Zacznij",
-        "ok": "OK",
         "open_settings": "Otwórz Ustawienia",
 
         // Authentication
@@ -355,7 +348,6 @@ enum Translations {
         "daily_practice_done": "Na dziś gotowe. Brawo!",
         "practice_more": "Poćwicz jeszcze",
         "continue_session": "Dokończ rozpoczętą sesję",
-        "start_over": "Zacznij od nowa",
         "browse_sessions": "Wszystkie ćwiczenia",
         "recent_sessions": "Ostatnie sesje",
         "offline_note": "Brak połączenia. Pokazujemy wyniki z tego urządzenia.",
@@ -411,6 +403,7 @@ enum Translations {
 
         // Answering by voice
         "say_it": "Powiedz",
+        "one_moment": "Chwileczkę…",
         "speak_now": "Mów teraz",
         "speak_now_desc": "Nie spiesz się.",
         "stop_recording": "Gotowe",
@@ -460,7 +453,6 @@ enum Translations {
 
         // Results
         "session_complete": "Sesja ukończona!",
-        "your_score": "Twój wynik",
         "correct_answers": "Dobre odpowiedzi",
         "on_your_own": "Samodzielnie",
         "hints_used": "Podpowiedzi",

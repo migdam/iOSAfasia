@@ -99,6 +99,7 @@ struct ExerciseSessionView: View {
         .onDisappear {
             SpeechService.shared.stop()
             recognizer.cancel()
+            AudioSession.release()
         }
         .alert(phrases.text("leave_question"), isPresented: $isAskingToLeave) {
             Button(phrases.text("leave_confirm"), role: .destructive, action: close)
@@ -309,7 +310,9 @@ struct ExerciseSessionView: View {
         guard engine.phase == .answering, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         hideKeyboard()
         recognizer.cancel()
+        SpeechService.shared.stop()
         spokenAnswer = isSpoken ? .heard(text) : nil
+        let cuesBefore = engine.revealedCueCount
         let accuracy = engine.submit(text, timeSpent: stopwatch.seconds())
         FeedbackService.shared.answered(accuracy)
         answer = engine.phase == .feedback ? text : ""
@@ -318,6 +321,9 @@ struct ExerciseSessionView: View {
             finishExercise(accuracy)
         } else {
             announce(phrases.text(engine.exercise?.isChoice == true ? "try_another" : "try_with_hint"))
+            if engine.revealedCueCount > cuesBefore, !UIAccessibility.isVoiceOverRunning {
+                speakLatestCue(delay: 0.7)
+            }
         }
     }
 
@@ -359,11 +365,15 @@ struct ExerciseSessionView: View {
     }
 
     private func revealCue() {
-        guard let cue = engine.revealNextCue() else { return }
-        // These cues only work when heard.
-        if [.wholeWord, .spokenPrompt, .slowModel].contains(cue.kind), let spoken = cue.spoken {
-            SpeechService.shared.speak(spoken, languageCode: session.language, slower: cue.kind == .slowModel)
-        }
+        if engine.revealNextCue() != nil { speakLatestCue(delay: 0.1) }
+    }
+
+    private func speakLatestCue(delay: TimeInterval) {
+        guard let cue = engine.cues().prefix(engine.revealedCueCount).last, cue.isMeantToBeHeard,
+              let spoken = cue.spoken else { return }
+        SpeechService.shared.speak(
+            spoken, languageCode: session.language, slower: cue.kind == .slowModel, delay: delay
+        )
     }
 
     private func finishExercise(_ accuracy: AnswerAccuracy, isAnswerKnown: Bool = false) {

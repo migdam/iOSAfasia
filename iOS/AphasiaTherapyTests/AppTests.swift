@@ -172,6 +172,16 @@ final class AppTests: XCTestCase {
         }
     }
 
+    /// Through the audio session and the synthesizer, and back.
+    func testReadingAloudStartsAndEnds() async throws {
+        let speech = SpeechService.shared
+        try XCTSkipUnless(speech.canSpeak("pl"), "no Polish voice here")
+        speech.speak("kot", languageCode: "pl")
+        XCTAssertTrue(speech.isSpeaking)
+        for _ in 0..<600 where speech.isSpeaking { try await Task.sleep(nanoseconds: 100_000_000) }
+        XCTAssertFalse(speech.isSpeaking, "still reading after a minute")
+    }
+
     func testPermissionTextsExistInBothLanguages() throws {
         for language in Language.withBuiltInContent {
             let path = try XCTUnwrap(Bundle.main.path(forResource: language.rawValue, ofType: "lproj"), language.rawValue)
