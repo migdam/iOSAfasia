@@ -458,11 +458,11 @@ Welcome to Aphasia Speech Therapy!
 
 This is our initial release featuring:
 
-✨ Six types of therapeutic exercises designed by speech-language pathologists
+✨ Exercises for naming, listening, repeating, reading and finishing sentences
 📊 Comprehensive progress tracking with detailed analytics
 🌍 Support for English and Polish languages
-📱 Beautiful interface optimized for iPhone and iPad
-🔒 Secure, private, and HIPAA-compliant
+📱 Beautiful interface for iPhone, iPad and Mac
+🔒 Works without an account; your results stay on your device
 
 We're excited to support your recovery journey!
 
@@ -472,7 +472,7 @@ Have feedback? Email us at support@aphasiatherapy.com
 #### Promotional Text (Optional, 170 characters)
 
 ```
-Evidence-based speech therapy exercises designed by certified SLPs. Track your progress and practice anywhere with our easy-to-use app.
+Name, listen, repeat and read: speech therapy exercises in English and Polish. Answer by voice or by typing, at your own pace. No account needed.
 ```
 
 ### 2. App Review Information

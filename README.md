@@ -59,8 +59,8 @@ Aphasia is a language disorder that affects a person's ability to communicate. I
 - Secure authentication with JWT tokens
 - Keychain storage for sensitive data
 - HTTPS encryption (production)
-- No data sharing with third parties
-- HIPAA compliance considerations
+- Results stay on the device unless you create an account
+- Speech is recognised on the device where possible, otherwise by Apple; Settings says which
 
 ### ♿ Accessibility
 
