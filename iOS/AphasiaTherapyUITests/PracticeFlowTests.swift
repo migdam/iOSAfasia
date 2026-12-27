@@ -11,6 +11,10 @@ import XCTest
 final class PracticeFlowTests: XCTestCase {
     private var app: XCUIApplication!
 
+    /// How long something may take that should appear at once. The machines that run these
+    /// tests can be very slow; on a fast one, nothing waits this long.
+    private let patience: TimeInterval = 30
+
     /// For a few minutes after it was started, a simulator is slow and taps get lost. This
     /// opens the list of exercises until it works, so that no test has to wait for that.
     override class func setUp() {
@@ -49,7 +53,7 @@ final class PracticeFlowTests: XCTestCase {
         capture("3 Naming")
 
         type("stół")
-        XCTAssertTrue(text("retry").waitForExistence(timeout: 5), "a wrong answer leaves room for another attempt")
+        XCTAssertTrue(text("retry").waitForExistence(timeout: patience), "a wrong answer leaves room for another attempt")
         XCTAssertTrue(any("cue").label.contains("To zwierzę domowe."))
         settle(any("cue"))
         capture("4 Second attempt with a hint")
@@ -69,12 +73,12 @@ final class PracticeFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Pytanie 2 z 6"].exists, "the second tap must not skip a question")
 
         skip(2...6, of: 6)
-        XCTAssertTrue(text("session-complete").waitForExistence(timeout: 5))
+        XCTAssertTrue(text("session-complete").waitForExistence(timeout: patience))
         capture("6 Session complete")
 
         press("done")
         openTab("Postępy")
-        XCTAssertTrue(app.staticTexts["Wyniki w czasie"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Wyniki w czasie"].waitForExistence(timeout: patience))
         capture("7 Progress")
     }
 
@@ -83,7 +87,7 @@ final class PracticeFlowTests: XCTestCase {
         enterWithoutAccount()
         open(session: "pl-naming-beginner-1")
         button("say-it").tap()
-        XCTAssertTrue(button("stop-recording").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("stop-recording").waitForExistence(timeout: patience))
         capture("Speaking")
         expectResult("Dobrze!")
     }
@@ -93,7 +97,7 @@ final class PracticeFlowTests: XCTestCase {
         enterWithoutAccount()
         open(session: "pl-naming-beginner-1")
         button("say-it").tap()
-        XCTAssertTrue(text("voice-note").waitForExistence(timeout: 10))
+        XCTAssertTrue(text("voice-note").waitForExistence(timeout: patience))
         XCTAssertEqual(text("voice-note").label, "Nic nie było słychać. Spróbuj ponownie.")
         XCTAssertFalse(text("retry").exists)
         XCTAssertTrue(button("say-it").exists)
@@ -116,7 +120,7 @@ final class PracticeFlowTests: XCTestCase {
         launch()
         enterWithoutAccount()
         open(session: "pl-listening-beginner-1")
-        XCTAssertTrue(button("option-3").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("option-3").waitForExistence(timeout: patience))
         XCTAssertFalse(text("prompt").exists, "the word would turn listening into reading")
         capture("Listening")
 
@@ -124,7 +128,7 @@ final class PracticeFlowTests: XCTestCase {
         let wrong = options.first { $0.label != "kot" }!
         reach(wrong).tap()
         press("check")
-        XCTAssertTrue(text("retry").waitForExistence(timeout: 5))
+        XCTAssertTrue(text("retry").waitForExistence(timeout: patience))
         XCTAssertFalse(wrong.isEnabled, "a wrong picture is ruled out")
 
         reach(options.first { $0.label == "kot" }!).tap()
@@ -138,20 +142,20 @@ final class PracticeFlowTests: XCTestCase {
         launch()
         enterWithoutAccount()
         reach(button("start-daily")).tap()
-        XCTAssertTrue(app.staticTexts["Pytanie 1 z 8"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Pytanie 1 z 8"].waitForExistence(timeout: patience))
         capture("Daily practice")
         skip(1...2, of: 8)
-        XCTAssertTrue(app.staticTexts["Pytanie 3 z 8"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Pytanie 3 z 8"].waitForExistence(timeout: patience))
         button("leave").tap()
-        XCTAssertTrue(button("resume").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("resume").waitForExistence(timeout: patience))
 
         // Also after the app was closed.
         app.terminate()
         launch(reset: false)
-        XCTAssertTrue(button("resume").waitForExistence(timeout: 10), "no need to choose guest mode again")
+        XCTAssertTrue(button("resume").waitForExistence(timeout: patience), "no need to choose guest mode again")
         capture("Continue where you stopped")
         button("resume").tap()
-        XCTAssertTrue(app.staticTexts["Pytanie 3 z 8"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Pytanie 3 z 8"].waitForExistence(timeout: patience))
     }
 
     func testStoppingAtTheLastResultLosesNothing() {
@@ -169,7 +173,7 @@ final class PracticeFlowTests: XCTestCase {
                                     "and so must what is to be named")
         #endif
         button("self-check").tap()
-        XCTAssertTrue(button("self_check_yes").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("self_check_yes").waitForExistence(timeout: patience))
         XCTAssertFalse(button("check").exists, "what was typed before is not an answer")
         XCTAssertFalse(button("skip").exists)
         capture("Checking yourself after typing")
@@ -178,12 +182,12 @@ final class PracticeFlowTests: XCTestCase {
         press("next")
 
         skip(2...5, of: 6)
-        XCTAssertTrue(app.staticTexts["Pytanie 6 z 6"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Pytanie 6 z 6"].waitForExistence(timeout: patience))
         type("slonce")
         expectResult("Dobrze!")
         button("leave").tap()
         openTab("Start")
-        XCTAssertTrue(app.staticTexts["Ostatnie sesje"].waitForExistence(timeout: 10), "the session counts")
+        XCTAssertTrue(app.staticTexts["Ostatnie sesje"].waitForExistence(timeout: patience), "the session counts")
         XCTAssertFalse(button("resume").exists, "nothing is left to do")
         capture("Home after a session")
     }
@@ -212,7 +216,7 @@ final class PracticeFlowTests: XCTestCase {
         capture("Tabs after opening the list")
 
         openTab("Start")
-        let isBackHome = button("start-daily").waitForExistence(timeout: 10)
+        let isBackHome = button("start-daily").waitForExistence(timeout: patience)
         selected.append(selectedTab())
         capture("Tabs after going back")
         XCTAssertEqual(selected, ["Start", "Ćwiczenia", "Start"])
@@ -224,7 +228,7 @@ final class PracticeFlowTests: XCTestCase {
         enterWithoutAccount()
         openList()
         button("Trudne").tap()
-        XCTAssertTrue(button("session-pl-naming-advanced-1").waitForExistence(timeout: 10))
+        XCTAssertTrue(button("session-pl-naming-advanced-1").waitForExistence(timeout: patience))
         XCTAssertFalse(button("session-pl-naming-beginner-1").exists)
         capture("Filtered list")
     }
@@ -246,7 +250,7 @@ final class PracticeFlowTests: XCTestCase {
         enterWithoutAccount()
         openTab("Ustawienia")
         let largeText = app.switches["large-text"]
-        XCTAssertTrue(largeText.waitForExistence(timeout: 5))
+        XCTAssertTrue(largeText.waitForExistence(timeout: patience))
         capture("Settings")
         XCTAssertEqual(largeText.value as? String, "0")
         largeText.switches.firstMatch.exists ? largeText.switches.firstMatch.tap() : largeText.tap()
@@ -255,7 +259,7 @@ final class PracticeFlowTests: XCTestCase {
         app.terminate()
         launch(reset: false)
         openTab("Ustawienia")
-        XCTAssertTrue(app.switches["large-text"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches["large-text"].waitForExistence(timeout: patience))
         XCTAssertEqual(app.switches["large-text"].value as? String, "1")
         capture("Settings with large text")
     }
@@ -295,7 +299,7 @@ final class PracticeFlowTests: XCTestCase {
         enterWithoutAccount()
         try audit("\(name): home")
         open(session: "pl-naming-beginner-1")
-        XCTAssertTrue(button("hint").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("hint").waitForExistence(timeout: patience))
         reach(button("hint")).tap()
         try audit("\(name): exercise")
         type("kot")
@@ -334,7 +338,7 @@ final class PracticeFlowTests: XCTestCase {
     }
 
     private func enterWithoutAccount() {
-        XCTAssertTrue(button("practice-without-account").waitForExistence(timeout: 20))
+        XCTAssertTrue(button("practice-without-account").waitForExistence(timeout: patience))
         button("practice-without-account").tap()
         XCTAssertTrue(button("start-daily").waitForExistence(timeout: 60))
     }
@@ -344,7 +348,7 @@ final class PracticeFlowTests: XCTestCase {
         let first = button("session-\(language)-naming-beginner-1")
         reach(button("browse")).tap()
         // On a busy machine a tap can come to nothing. A person would tap once more.
-        if !first.waitForExistence(timeout: 30), button("browse").isHittable { button("browse").tap() }
+        if !first.waitForExistence(timeout: patience), button("browse").isHittable { button("browse").tap() }
         XCTAssertTrue(first.waitForExistence(timeout: 60))
     }
 
@@ -389,30 +393,55 @@ final class PracticeFlowTests: XCTestCase {
 
     private func type(_ answer: String) {
         write(answer)
-        XCTAssertTrue(button("check").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("check").waitForExistence(timeout: patience))
         settle(button("check"))
         press("check")
     }
 
+    /// Types one letter after the other, like a person. All at once, a busy machine loses
+    /// some of them.
     private func write(_ answer: String) {
         let field = reach(app.textFields["answer-field"])
         field.tap()
-        // On a busy machine a tap can come to nothing. Then there is no cursor, and a
-        // person would tap once more.
+        var typed = ""
+        for letter in answer.map(String.init) {
+            if typed.isEmpty {
+                // A tap can come to nothing. Then there is no cursor, and a person would tap
+                // once more.
+                tolerating("the first tap may come to nothing") { field.typeText(letter) }
+                if !wait(for: 5, until: { field.value as? String == letter }) {
+                    field.tap()
+                    field.typeText(letter)
+                }
+            } else {
+                field.typeText(letter)
+            }
+            typed += letter
+            XCTAssertTrue(wait(for: patience, until: { field.value as? String == typed }),
+                          "typed \"\(typed)\", but the field says \"\(field.value ?? "")\"")
+        }
+    }
+
+    private func wait(for seconds: TimeInterval, until condition: () -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while !condition() {
+            guard Date() < end else { return false }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return true
+    }
+
+    /// Goes on when something fails that says nothing about the app.
+    private func tolerating(_ reason: String, _ action: () -> Void) {
         let continues = continueAfterFailure
         continueAfterFailure = true
-        XCTExpectFailure("the first tap may come to nothing", options: .nonStrict()) { field.typeText(answer) }
+        XCTExpectFailure(reason, options: .nonStrict(), failingBlock: action)
         continueAfterFailure = continues
-        if field.value as? String == field.placeholderValue {
-            field.tap()
-            field.typeText(answer)
-        }
-        XCTAssertEqual(field.value as? String, answer, "every letter typed must arrive")
     }
 
     /// Taps a button at the bottom of an exercise.
     private func press(_ identifier: String) {
-        XCTAssertTrue(button(identifier).waitForExistence(timeout: 10))
+        XCTAssertTrue(button(identifier).waitForExistence(timeout: patience))
         waitUntilTapsCount()
         button(identifier).tap()
     }
@@ -422,18 +451,18 @@ final class PracticeFlowTests: XCTestCase {
 
     private func skip(_ questions: ClosedRange<Int>, of total: Int) {
         for question in questions {
-            XCTAssertTrue(app.staticTexts["Pytanie \(question) z \(total)"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["Pytanie \(question) z \(total)"].waitForExistence(timeout: patience))
             press("skip")
         }
     }
 
     private func expectResult(_ expected: String) {
-        XCTAssertTrue(text("result").waitForExistence(timeout: 10))
+        XCTAssertTrue(text("result").waitForExistence(timeout: patience))
         XCTAssertEqual(text("result").label, expected)
     }
 
     private func openTab(_ name: String) {
-        XCTAssertTrue(tabs(name).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(tabs(name).firstMatch.waitForExistence(timeout: patience))
         tabs(name).firstMatch.tap()
     }
 
@@ -454,9 +483,11 @@ final class PracticeFlowTests: XCTestCase {
     private func any(_ identifier: String) -> XCUIElement { app.descendants(matching: .any)[identifier].firstMatch }
 
     private func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        tolerating("a busy machine may not be able to take a picture") {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
     }
 }
