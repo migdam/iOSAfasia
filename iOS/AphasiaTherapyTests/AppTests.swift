@@ -214,6 +214,22 @@ final class AppTests: XCTestCase {
         }
     }
 
+    // MARK: Icon
+
+    /// Without one the App Store refuses the app, and it is hard to find on the device.
+    func testTheAppHasAnIcon() throws {
+        #if targetEnvironment(macCatalyst)
+        let file = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleIconFile") as? String)
+        let name = (file as NSString).deletingPathExtension
+        XCTAssertNotNil(Bundle.main.url(forResource: name, withExtension: "icns"), file)
+        #else
+        let icons = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])
+        let primary = try XCTUnwrap(icons["CFBundlePrimaryIcon"] as? [String: Any])
+        let file = try XCTUnwrap((primary["CFBundleIconFiles"] as? [String])?.last)
+        XCTAssertNotNil(UIImage(named: file), file)
+        #endif
+    }
+
     // MARK: Days
 
     func testTheNextMorningIsANewDayEvenIfTheAppStayedOpen() throws {

@@ -242,14 +242,10 @@ extension Color {
 
 ### App Icon
 
-1. Prepare icons in required sizes (see AppIcon.appiconset)
-2. Add images to `Assets.xcassets/AppIcon.appiconset/`
-3. Update `Contents.json` with image references
-
-Required sizes:
-- iPhone: 40x40, 60x60, 80x80, 87x87, 120x120, 180x180
-- iPad: 20x20, 29x29, 40x40, 58x58, 76x76, 80x80, 152x152, 167x167
-- App Store: 1024x1024
+The icon is in `Assets.xcassets/AppIcon.appiconset/`: one picture for iPhone and iPad, from which
+Xcode makes all sizes, and a set for the Mac, where the rounded shape belongs to the picture.
+To change it, edit `AppIcon.svg` and export both again. The picture for iPhone and iPad must not
+be transparent.
 
 ### Localization
 
