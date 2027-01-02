@@ -4,10 +4,10 @@
   <img src="https://img.shields.io/badge/iOS-16.0+-blue.svg" alt="iOS 16.0+">
   <img src="https://img.shields.io/badge/Swift-5.0-orange.svg" alt="Swift 5.0">
   <img src="https://img.shields.io/badge/SwiftUI-3.0-green.svg" alt="SwiftUI 3.0">
-  <img src="https://img.shields.io/badge/Platform-iPhone%20%7C%20iPad-lightgrey.svg" alt="Platform">
+  <img src="https://img.shields.io/badge/Platform-iPhone%20%7C%20iPad%20%7C%20Mac-lightgrey.svg" alt="Platform">
 </div>
 
-A native iOS application for aphasia speech therapy, designed for both iPhone and iPad. Built with SwiftUI and modern iOS development practices.
+An app for aphasia speech therapy on iPhone, iPad and Mac. Built with SwiftUI and modern iOS development practices.
 
 ## 📱 Features
 
@@ -15,7 +15,7 @@ A native iOS application for aphasia speech therapy, designed for both iPhone an
 - **Interactive Therapy Sessions**: Engage with various exercise types including word naming, sentence completion, comprehension, reading, and writing
 - **Progress Tracking**: Comprehensive analytics and visualization of therapy progress
 - **Multi-language Support**: Full support for English and Polish (Polski)
-- **Universal App**: Optimized layouts for both iPhone and iPad
+- **iPhone, iPad and Mac**: One app; on a Mac it runs through Mac Catalyst
 - **Offline Capability**: Continue therapy sessions without internet connection
 - **User Authentication**: Secure login and registration with JWT tokens
 - **Profile Management**: Customize settings and preferences
@@ -31,7 +31,7 @@ A native iOS application for aphasia speech therapy, designed for both iPhone an
 ### User Interface
 - Clean, accessible design following iOS Human Interface Guidelines
 - Adaptive layouts for different screen sizes
-- Dark mode support (coming soon)
+- Dark mode, high contrast and large text
 - Haptic feedback for enhanced interaction
 - Voice-over accessibility support
 
@@ -40,42 +40,46 @@ A native iOS application for aphasia speech therapy, designed for both iPhone an
 ### Project Structure
 
 ```
-iOS/AphasiaTherapy/
-├── AphasiaTherapyApp.swift       # App entry point
-├── ContentView.swift              # Root view
-├── Models/                        # Data models
-│   ├── User.swift                # User and authentication models
-│   ├── TherapySession.swift      # Session and exercise models
-│   └── Progress.swift            # Progress tracking models
-├── Views/                         # SwiftUI views
-│   ├── AuthenticationView.swift  # Login/registration
-│   ├── MainTabView.swift         # Main tab navigation
-│   ├── HomeView.swift            # Home dashboard
-│   ├── SessionsView.swift        # Browse sessions
-│   ├── ProgressView.swift        # Progress tracking
-│   ├── ProfileView.swift         # User profile
-│   └── ExerciseSessionView.swift # Exercise interface
-├── ViewModels/                    # View models (MVVM pattern)
-├── Services/                      # Business logic layer
-│   ├── APIClient.swift           # Network layer
-│   ├── AuthenticationManager.swift # Auth management
-│   └── LocalizationManager.swift # i18n support
-├── Utilities/                     # Helper utilities
-│   ├── DeviceHelper.swift        # Device-specific helpers
-│   └── Extensions.swift          # Swift extensions
-├── Resources/                     # Assets and resources
-│   └── Assets.xcassets/          # Images and colors
-├── Localization/                  # Translation files
-└── Info.plist                     # App configuration
-
+iOS/
+├── AphasiaTherapy/
+│   ├── Models/                    # Data, with no logic of their own
+│   ├── Services/
+│   │   ├── TherapyEngine.swift    # Scoring and cues
+│   │   ├── Phonology.swift        # Syllables and first sounds, per language
+│   │   ├── WordBank.swift         # Words, pictures and sentences
+│   │   ├── LocalContent.swift     # Exercises built from the word bank
+│   │   ├── SessionEngine.swift    # The course of one session
+│   │   ├── PracticePlanner.swift  # Daily practice, repetition, difficulty
+│   │   ├── SessionPersistence.swift # Unfinished sessions, results to send later
+│   │   ├── Translations.swift     # All texts, in English and Polish
+│   │   └── …                      # Speech, microphone, sounds, reminders, network
+│   ├── Views/                     # SwiftUI views
+│   ├── Utilities/                 # Colors, buttons, helpers
+│   └── Resources/                 # Images, and system texts per language
+├── AphasiaTherapyTests/           # Unit tests; also run on Linux
+├── AphasiaTherapyUITests/         # Tests that use the app, with screenshots
+└── Package.swift                  # Only for `swift test` without Xcode
 ```
 
-### Design Patterns
-- **MVVM (Model-View-ViewModel)**: Separation of concerns
-- **Repository Pattern**: Data access abstraction
-- **Dependency Injection**: Using `@EnvironmentObject`
-- **Reactive Programming**: Combine framework for data flow
-- **Coordinator Pattern**: Navigation management
+### How it fits together
+
+- The course of a session, scoring, cues and planning are plain Swift without any user
+  interface. That is what the unit tests cover.
+- Views read shared state through `@EnvironmentObject`: the account, the interface language
+  and the settings.
+- Exercises carry their own language. Prompts, cues, the voice and speech recognition follow
+  it, even when the interface is in another language.
+- Results belong to the person who is logged in (`ResultsOwner`), so several people can share a
+  device. Whoever logs in first takes over what was practiced without an account.
+
+### Adding words
+
+Add a picture to `WordBank.pictures` and its texts to every language in `WordBank`. The
+sessions, the choices and the daily practice follow by themselves. `ContentTests` checks each
+word: for instance, that no hint gives the answer away and that no other word passes for it.
+
+Everyday words that are one letter away from the new word and mean something else ("mouse" for
+"house") belong in the look-alikes in the same file, or they will be taken for a slip.
 
 ## 🚀 Getting Started
 
@@ -238,14 +242,10 @@ extension Color {
 
 ### App Icon
 
-1. Prepare icons in required sizes (see AppIcon.appiconset)
-2. Add images to `Assets.xcassets/AppIcon.appiconset/`
-3. Update `Contents.json` with image references
-
-Required sizes:
-- iPhone: 40x40, 60x60, 80x80, 87x87, 120x120, 180x180
-- iPad: 20x20, 29x29, 40x40, 58x58, 76x76, 80x80, 152x152, 167x167
-- App Store: 1024x1024
+The icon is in `Assets.xcassets/AppIcon.appiconset/`: one picture for iPhone and iPad, from which
+Xcode makes all sizes, and a set for the Mac, where the rounded shape belongs to the picture.
+To change it, edit `AppIcon.svg` and export both again. The picture for iPhone and iPad must not
+be transparent.
 
 ### Localization
 
@@ -270,30 +270,24 @@ Then add translations to the `translations` dictionary.
 
 ## 🧪 Testing
 
-### Unit Tests
+### Unit tests
 
-Run unit tests:
+Without Xcode, in a few seconds, also on Linux:
 ```bash
-⌘ + U  # In Xcode
+swift test --package-path iOS
 ```
 
-### UI Tests
+### Interface tests
 
-Create UI tests in `AphasiaTherapyUITests/`:
+`⌘ + U` in Xcode runs everything. The tests in `AphasiaTherapyUITests/` use the app like a
+person would, run Apple's accessibility audit, and leave screenshots in the results. They can
+start the app in a certain state through its environment (debug builds only):
 
-```swift
-func testLoginFlow() {
-    let app = XCUIApplication()
-    app.launch()
-
-    // Test login flow
-    let emailField = app.textFields["Email"]
-    emailField.tap()
-    emailField.typeText("test@example.com")
-
-    // ... more test steps
-}
-```
+| Variable | Effect |
+|----------|--------|
+| `UITEST_RESET=1` | Starts without any data |
+| `UITEST_PREFERENCES={"appearance": "dark"}` | Starts with these settings |
+| `UITEST_SPEECH=kot` | "Hears" this when answering by voice |
 
 ### Manual Testing Checklist
 
@@ -445,11 +439,7 @@ For issues and questions:
 
 ### Planned Features
 
-- [ ] Offline mode with local storage
-- [ ] Voice recording and playback
-- [ ] Push notifications for reminders
 - [ ] Apple Watch companion app
-- [ ] Dark mode support
 - [ ] HealthKit integration
 - [ ] Family sharing features
 - [ ] Clinician dashboard
@@ -461,7 +451,7 @@ For issues and questions:
 **v1.0.0** (Current)
 - Initial release
 - Core therapy features
-- iPhone and iPad support
+- iPhone, iPad and Mac support
 - English and Polish languages
 - Progress tracking
 

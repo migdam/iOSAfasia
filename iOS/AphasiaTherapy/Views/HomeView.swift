@@ -2,248 +2,275 @@
 //  HomeView.swift
 //  AphasiaTherapy
 //
-//  Home screen with welcome message and quick actions
+//  Home screen. What to do now comes first: finish what was started, or do the daily
+//  practice.
 //
 
 import SwiftUI
 
 struct HomeView: View {
-    @EnvironmentObject var authManager: AuthenticationManager
-    @EnvironmentObject var apiClient: APIClient
-    @EnvironmentObject var localizationManager: LocalizationManager
+    @EnvironmentObject private var authManager: AuthenticationManager
+    @EnvironmentObject private var apiClient: APIClient
+    @EnvironmentObject private var localizationManager: LocalizationManager
+    @Environment(\.theme) private var theme
 
-    @State private var userProgress: UserProgress?
-    @State private var recentSessions: [SessionHistory] = []
-    @State private var isLoading = true
+    @StateObject private var results = ProgressModel()
+    @StateObject private var clock = DayClock()
+    @State private var draft: SessionDraft?
+    @State private var daily: TherapySession?
+    @State private var isDailyDone = false
+    @State private var activeSession: ActiveSession?
+
+    /// Shows the list of all exercises.
+    let onBrowse: () -> Void
+
+    private var phrases: Phrasebook { localizationManager.phrasebook }
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ScrollView {
-                VStack(spacing: 25) {
-                    // Welcome header
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("\(localizationManager.localize("welcome")), \(authManager.currentUser?.name ?? "")")
-                            .font(.title)
-                            .fontWeight(.bold)
+                VStack(spacing: 20) {
+                    greeting
+                    if let draft { resumeCard(draft) }
+                    if let daily, daily.id != draft?.engine.session.id { dailyCard(daily) }
 
-                        Text(formattedDate)
-                            .font(.subheadline)
-                            .foregroundColor(.gray)
+                    Button(action: onBrowse) {
+                        Label(phrases.text("browse_sessions"), systemImage: "list.bullet.rectangle")
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal)
-                    .padding(.top, 20)
+                    .buttonStyle(.secondary)
+                    .accessibilityIdentifier("browse")
 
-                    // Stats cards
-                    if let progress = userProgress {
-                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 15) {
-                            StatCard(
-                                title: localizationManager.localize("current_streak"),
-                                value: "\(progress.streak)",
-                                subtitle: localizationManager.localize("days"),
-                                icon: "flame.fill",
-                                color: .orange
-                            )
-
-                            StatCard(
-                                title: localizationManager.localize("average_score"),
-                                value: "\(Int(progress.averageScore))%",
-                                subtitle: localizationManager.localize("completed_sessions"),
-                                icon: "star.fill",
-                                color: .yellow
-                            )
-
-                            StatCard(
-                                title: localizationManager.localize("total_sessions"),
-                                value: "\(progress.completedSessions)",
-                                subtitle: localizationManager.localize("sessions"),
-                                icon: "checkmark.circle.fill",
-                                color: .green
-                            )
-
-                            StatCard(
-                                title: localizationManager.localize("time_spent"),
-                                value: formatTime(progress.totalTimeSpent),
-                                subtitle: localizationManager.localize("minutes"),
-                                icon: "clock.fill",
-                                color: .blue
-                            )
-                        }
-                        .padding(.horizontal)
-                    }
-
-                    // Quick actions
-                    VStack(alignment: .leading, spacing: 15) {
-                        Text(localizationManager.localize("start_new"))
-                            .font(.headline)
-                            .padding(.horizontal)
-
-                        NavigationLink(destination: SessionsView()) {
-                            HStack {
-                                Image(systemName: "play.circle.fill")
-                                    .font(.title)
-                                Text(localizationManager.localize("start_new"))
-                                    .font(.headline)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                            }
-                            .foregroundColor(.white)
-                            .padding()
-                            .background(
-                                LinearGradient(
-                                    gradient: Gradient(colors: [Color.blue, Color.purple]),
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .cornerRadius(15)
-                            .padding(.horizontal)
-                        }
-                    }
-                    .padding(.top, 10)
-
-                    // Recent sessions
-                    if !recentSessions.isEmpty {
-                        VStack(alignment: .leading, spacing: 15) {
-                            Text(localizationManager.localize("recent_sessions"))
-                                .font(.headline)
-                                .padding(.horizontal)
-
-                            ForEach(recentSessions.prefix(5)) { session in
-                                RecentSessionCard(session: session)
-                            }
-                        }
-                        .padding(.top, 10)
+                    ProgressStatusNote(results: results)
+                    if let progress = results.progress, progress.completedSessions > 0 {
+                        ProgressSummary(progress: progress)
+                        recentSessions(progress)
                     }
                 }
-                .padding(.bottom, 30)
+                .padding(16)
+                .readableWidth()
             }
+            .background(theme.background.ignoresSafeArea())
+            .navigationTitle(phrases.text("app_name"))
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear {
-                loadData()
+            .refreshable { await reload() }
+        }
+        .task(id: Moment(day: clock.today, language: localizationManager.currentLanguage)) { await reload() }
+        .session($activeSession) { Task { await reload() } }
+    }
+
+    /// What the daily practice depends on, apart from what has been practiced.
+    private struct Moment: Equatable {
+        let day: Date
+        let language: Language
+    }
+
+    private func reload() async {
+        let language = localizationManager.currentLanguage.rawValue
+        let profile = PracticeStore.shared.profile
+        draft = SessionDraftStore.shared.latest()
+        daily = PracticePlanner.dailySession(language: language, profile: profile)
+        isDailyDone = profile.isDailyPracticeDone(now: Date())
+        await results.load(using: authManager, apiClient)
+    }
+
+    // MARK: - Parts
+
+    private var greeting: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(authManager.currentUser.map { "\(phrases.text("welcome")), \($0.name)" } ?? phrases.text("welcome"))
+                .textStyle(.largeTitle)
+                .fontWeight(.bold)
+                .foregroundColor(theme.text)
+            Text(clock.today, format: .dateTime.weekday(.wide).day().month(.wide))
+                .textStyle(.title3)
+                .foregroundColor(theme.secondaryText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func resumeCard(_ draft: SessionDraft) -> some View {
+        let session = draft.engine.session
+        let position = min(draft.engine.responses.count + 1, session.exercises.count)
+        return VStack(alignment: .leading, spacing: 12) {
+            title("continue_session", icon: "arrow.uturn.forward.circle.fill", color: theme.accent)
+            Text("\(session.name) · " + phrases.fill(
+                "question_progress", ["current": "\(position)", "total": "\(session.exercises.count)"]
+            ))
+            .textStyle(.body)
+            .foregroundColor(theme.text)
+            Button(phrases.text("continue")) { activeSession = ActiveSession(resuming: draft) }
+                .buttonStyle(.primary)
+                .accessibilityIdentifier("resume")
+        }
+        .card(tint: \.accent)
+    }
+
+    private func dailyCard(_ session: TherapySession) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            title("daily_practice", icon: isDailyDone ? "checkmark.circle.fill" : "calendar",
+                  color: isDailyDone ? theme.success : theme.accent)
+            Text(phrases.text(isDailyDone ? "daily_practice_done" : "daily_practice_desc"))
+                .textStyle(.body)
+                .foregroundColor(theme.text)
+            Text("\(phrases.counted(session.exercises.count, "exercise")) · \(phrases.counted(session.estimatedDuration, "minute"))")
+                .textStyle(.subheadline)
+                .foregroundColor(theme.secondaryText)
+
+            // One clear next step: the main button belongs to an unfinished session.
+            let start = Button(phrases.text(isDailyDone ? "practice_more" : "start")) {
+                // A new one would replace the one that was started and not finished.
+                let unfinished = SessionDraftStore.shared.draft(sessionId: session.id)
+                activeSession = unfinished.map(ActiveSession.init(resuming:)) ?? ActiveSession(starting: session)
             }
-            .refreshable {
-                loadData()
+            .accessibilityIdentifier("start-daily")
+            if isDailyDone || draft != nil {
+                start.buttonStyle(.secondary)
+            } else {
+                start.buttonStyle(.primary)
             }
         }
-        .navigationViewStyle(StackNavigationViewStyle())
+        .card()
     }
 
-    private var formattedDate: String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .long
-        return formatter.string(from: Date())
-    }
-
-    private func formatTime(_ seconds: Int) -> String {
-        let minutes = seconds / 60
-        if minutes < 60 {
-            return "\(minutes)"
-        } else {
-            let hours = minutes / 60
-            return "\(hours)h \(minutes % 60)m"
+    private func title(_ key: String, icon: String, color: Color) -> some View {
+        Label {
+            Text(localizationManager.localize(key))
+                .textStyle(.title2)
+                .fontWeight(.bold)
+                .foregroundColor(theme.text)
+        } icon: {
+            Image(systemName: icon)
+                .textStyle(.title2)
+                .foregroundColor(color)
         }
     }
 
-    private func loadData() {
-        guard let token = authManager.authToken else { return }
+    private func recentSessions(_ progress: UserProgress) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(phrases.text("recent_sessions"))
+                .textStyle(.title3)
+                .fontWeight(.semibold)
+                .foregroundColor(theme.text)
+            ForEach(progress.sessionHistory.prefix(3)) { SessionHistoryRow(session: $0) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
 
-        Task {
-            do {
-                let progress = try await apiClient.getUserProgress(token: token)
-                await MainActor.run {
-                    self.userProgress = progress
-                    self.recentSessions = progress.sessionHistory
-                    self.isLoading = false
+// MARK: - Shared with the progress screen
+
+/// Says why the results may be incomplete.
+struct ProgressStatusNote: View {
+    @EnvironmentObject private var localizationManager: LocalizationManager
+    @Environment(\.theme) private var theme
+    @ObservedObject var results: ProgressModel
+
+    var body: some View {
+        if results.status != .upToDate || results.waitingCount > 0 {
+            VStack(alignment: .leading, spacing: 4) {
+                switch results.status {
+                case .offline: Text(localizationManager.localize("offline_note"))
+                case .loginNeeded: Text(localizationManager.localize("login_again"))
+                case .upToDate: EmptyView()
                 }
-            } catch {
-                print("Error loading progress: \(error)")
-                isLoading = false
+                if results.waitingCount > 0 {
+                    Text(localizationManager.phrasebook.fill(
+                        "waiting_to_send",
+                        ["count": localizationManager.phrasebook.counted(results.waitingCount, "session")]
+                    ))
+                }
             }
+            .textStyle(.body)
+            .foregroundColor(theme.warning)
+            .card(tint: \.warning)
         }
     }
 }
 
-// MARK: - Stat Card
+struct ProgressSummary: View {
+    @EnvironmentObject private var localizationManager: LocalizationManager
+
+    let progress: UserProgress
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 12) {
+            StatCard(title: localizationManager.localize("current_streak"), value: "\(progress.streak)",
+                     icon: "flame.fill", color: \.warning)
+            StatCard(title: localizationManager.localize("average_score"), value: "\(Int(progress.averageScore.rounded()))%",
+                     icon: "star.fill", color: \.accent)
+            StatCard(title: localizationManager.localize("total_sessions"), value: "\(progress.completedSessions)",
+                     icon: "checkmark.circle.fill", color: \.success)
+            StatCard(title: localizationManager.localize("time_spent"), value: Self.duration(progress.totalTimeSpent),
+                     icon: "clock.fill", color: \.accent)
+        }
+    }
+
+    static func duration(_ seconds: Int) -> String {
+        guard seconds >= 60 else { return "\(seconds) s" }
+        let minutes = seconds / 60
+        return minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min"
+    }
+}
 
 struct StatCard: View {
+    @Environment(\.theme) private var theme
+
     let title: String
     let value: String
-    let subtitle: String
     let icon: String
-    let color: Color
+    let color: KeyPath<Palette, RGB>
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: icon)
-                    .foregroundColor(color)
-                Spacer()
-            }
-
+        VStack(alignment: .leading, spacing: 8) {
+            Image(systemName: icon)
+                .textStyle(.title2)
+                .foregroundColor(Color(theme.palette[keyPath: color]))
+                .accessibilityHidden(true)
             Text(value)
-                .font(.title)
+                .textStyle(.title)
                 .fontWeight(.bold)
-
+                .foregroundColor(theme.text)
             Text(title)
-                .font(.caption)
-                .foregroundColor(.gray)
+                .textStyle(.subheadline)
+                .foregroundColor(theme.secondaryText)
         }
-        .padding()
-        .background(Color.gray.opacity(0.1))
-        .cornerRadius(15)
+        .accessibilityElement(children: .combine)
+        .card()
     }
 }
 
-// MARK: - Recent Session Card
+struct SessionHistoryRow: View {
+    @Environment(\.theme) private var theme
 
-struct RecentSessionCard: View {
     let session: SessionHistory
 
     var body: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(session.sessionName)
-                    .font(.headline)
-
-                Text(formatDate(session.completedAt))
-                    .font(.caption)
-                    .foregroundColor(.gray)
+                    .textStyle(.headline)
+                    .foregroundColor(theme.text)
+                Text(session.completedAt, format: .dateTime.day().month(.wide).hour().minute())
+                    .textStyle(.subheadline)
+                    .foregroundColor(theme.secondaryText)
             }
-
             Spacer()
-
-            VStack(alignment: .trailing, spacing: 5) {
-                Text("\(Int(session.score))%")
-                    .font(.title3)
-                    .fontWeight(.bold)
-                    .foregroundColor(.blue)
-
-                Text("\(session.exercisesCompleted) exercises")
-                    .font(.caption)
-                    .foregroundColor(.gray)
-            }
+            Text("\(Int(session.score.rounded()))%")
+                .textStyle(.title2)
+                .fontWeight(.bold)
+                .foregroundColor(theme.text)
         }
-        .padding()
-        .background(Color.white)
-        .cornerRadius(10)
-        .shadow(color: Color.black.opacity(0.1), radius: 5)
-        .padding(.horizontal)
-    }
-
-    private func formatDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
+        .accessibilityElement(children: .combine)
+        .card()
     }
 }
 
 struct HomeView_Previews: PreviewProvider {
     static var previews: some View {
-        HomeView()
+        HomeView(onBrowse: {})
             .environmentObject(AuthenticationManager())
             .environmentObject(APIClient())
             .environmentObject(LocalizationManager())
+            .environmentObject(SettingsStore.shared)
     }
 }

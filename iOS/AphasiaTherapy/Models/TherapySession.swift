@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct TherapySession: Codable, Identifiable {
+struct TherapySession: Codable, Identifiable, Equatable {
     let id: String
     var name: String
     var description: String
@@ -15,6 +15,8 @@ struct TherapySession: Codable, Identifiable {
     var difficulty: Difficulty
     var exercises: [Exercise]
     var estimatedDuration: Int // in minutes
+    /// Language the exercises are written in. Prompts are read aloud and answers
+    /// are recognised in this language, whatever language the interface uses.
     var language: String
     var imageURL: String?
 
@@ -31,24 +33,18 @@ struct TherapySession: Codable, Identifiable {
     }
 }
 
-enum SessionType: String, Codable {
+enum SessionType: String, Codable, CaseIterable {
     case wordNaming = "word_naming"
     case sentenceCompletion = "sentence_completion"
     case comprehension = "comprehension"
     case repetition = "repetition"
     case reading = "reading"
     case writing = "writing"
+    /// Several skills in one session, as in the daily practice.
+    case mixed = "mixed"
 
-    var displayName: String {
-        switch self {
-        case .wordNaming: return "Word Naming"
-        case .sentenceCompletion: return "Sentence Completion"
-        case .comprehension: return "Comprehension"
-        case .repetition: return "Repetition"
-        case .reading: return "Reading"
-        case .writing: return "Writing"
-        }
-    }
+    /// Key of the translated name.
+    var localizationKey: String { rawValue }
 
     var icon: String {
         switch self {
@@ -58,29 +54,37 @@ enum SessionType: String, Codable {
         case .repetition: return "arrow.triangle.2.circlepath"
         case .reading: return "book"
         case .writing: return "pencil"
+        case .mixed: return "calendar"
         }
     }
 }
 
-enum Difficulty: String, Codable {
+enum Difficulty: String, Codable, CaseIterable {
     case beginner
     case intermediate
     case advanced
 
-    var displayName: String {
-        rawValue.capitalized
+    /// Key of the translated name.
+    var localizationKey: String { "difficulty_\(rawValue)" }
+
+    var harder: Difficulty? {
+        switch self {
+        case .beginner: return .intermediate
+        case .intermediate: return .advanced
+        case .advanced: return nil
+        }
     }
 
-    var color: String {
+    var easier: Difficulty? {
         switch self {
-        case .beginner: return "green"
-        case .intermediate: return "orange"
-        case .advanced: return "red"
+        case .beginner: return nil
+        case .intermediate: return .beginner
+        case .advanced: return .intermediate
         }
     }
 }
 
-struct Exercise: Codable, Identifiable {
+struct Exercise: Codable, Identifiable, Equatable {
     let id: String
     var prompt: String
     var type: ExerciseType
@@ -89,6 +93,21 @@ struct Exercise: Codable, Identifiable {
     var imageURL: String?
     var audioURL: String?
     var hints: [String]?
+
+    // The fields below are optional so that exercises sent by an older backend
+    // still decode.
+
+    /// Picture to name, as an emoji. Works offline and in every size.
+    var emoji: String?
+    /// Pictures for the answer options, keyed by the option text.
+    var optionEmojis: [String: String]?
+    /// Other answers that are just as right, e.g. "bike" for "bicycle".
+    var acceptedAnswers: [String]?
+    /// How the prompt is presented. `nil` means as text.
+    var presentation: PromptPresentation?
+    /// The skill this exercise trains, for sessions that mix skills.
+    var skill: SessionType?
+    var level: Difficulty?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -99,7 +118,40 @@ struct Exercise: Codable, Identifiable {
         case imageURL = "image_url"
         case audioURL = "audio_url"
         case hints
+        case emoji
+        case optionEmojis = "option_emojis"
+        case acceptedAnswers = "accepted_answers"
+        case presentation
+        case skill
+        case level
     }
+}
+
+extension Exercise {
+    /// Whether the answer is picked from a list instead of produced. An empty list
+    /// counts as "no list", so there is always some way to answer.
+    var isChoice: Bool { !(options ?? []).isEmpty }
+
+    /// The prompt with its blank filled in, e.g. "Day and night.", or nil without a blank.
+    var completedPrompt: String? {
+        guard let answer = correctAnswer, prompt.contains("___") else { return nil }
+        return prompt.replacingOccurrences(of: "_{3,}", with: answer, options: .regularExpression)
+    }
+
+    /// Whether the prompt is heard first, with its text hidden.
+    var isAudioFirst: Bool { presentation == .audioFirst }
+
+    /// Whether the task is to say something after the model.
+    func isRepetition(in session: TherapySession) -> Bool {
+        (skill ?? session.type) == .repetition
+    }
+}
+
+enum PromptPresentation: String, Codable {
+    /// The prompt is shown as text; listening is optional.
+    case text
+    /// The prompt is played first and its text stays hidden until asked for.
+    case audioFirst = "audio_first"
 }
 
 enum ExerciseType: String, Codable {
@@ -139,7 +191,7 @@ struct SessionProgress: Codable, Identifiable {
     }
 }
 
-struct ExerciseAnswer: Codable {
+struct ExerciseAnswer: Codable, Equatable {
     var exerciseId: String
     var userAnswer: String
     var isCorrect: Bool
@@ -153,7 +205,7 @@ struct ExerciseAnswer: Codable {
     }
 }
 
-struct ProgressSubmission: Codable {
+struct ProgressSubmission: Codable, Equatable {
     let sessionId: String
     let score: Double
     let completedExercises: Int

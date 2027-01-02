@@ -5,7 +5,7 @@
   ![iOS](https://img.shields.io/badge/iOS-16.0+-blue.svg)
   ![Swift](https://img.shields.io/badge/Swift-5.0-orange.svg)
   ![SwiftUI](https://img.shields.io/badge/SwiftUI-3.0-green.svg)
-  ![Platform](https://img.shields.io/badge/Platform-iPhone%20%7C%20iPad-lightgrey.svg)
+  ![Platform](https://img.shields.io/badge/Platform-iPhone%20%7C%20iPad%20%7C%20Mac-lightgrey.svg)
   ![License](https://img.shields.io/badge/License-MIT-blue.svg)
 
   **A comprehensive speech therapy application for individuals with aphasia**
@@ -20,58 +20,55 @@
 
 ## 📖 Overview
 
-This repository contains a production-ready iOS application designed to help individuals with aphasia improve their communication skills through structured therapy sessions. The app provides an intuitive interface for both patients and clinicians, with comprehensive progress tracking and multi-language support.
+This repository contains an app for iPhone, iPad and Mac designed to help individuals with aphasia improve their communication skills through structured therapy sessions. The app provides an intuitive interface for both patients and clinicians, with comprehensive progress tracking and multi-language support.
 
 ### What is Aphasia?
 
-Aphasia is a language disorder that affects a person's ability to communicate. It can impact speaking, understanding, reading, and writing. This app provides therapeutic exercises designed by speech-language pathologists to support recovery.
+Aphasia is a language disorder that affects a person's ability to communicate. It can impact speaking, understanding, reading, and writing. This app provides exercises that follow established approaches to aphasia therapy. **The built-in exercises have not been reviewed by a speech-language pathologist yet**; see the [clinical review](CLINICAL_REVIEW.md). The app supports therapy and does not replace it.
 
 ## ✨ Features
 
 ### 🎯 Core Functionality
 
-- **Interactive Therapy Sessions**
-  - Word naming exercises
-  - Sentence completion tasks
-  - Comprehension challenges
-  - Repetition practice
-  - Reading exercises
-  - Writing tasks
+- **Exercises in English and Polish**, written separately for each language
+  - Naming pictures, and guessing words from a description
+  - Listening: hear a word, find the picture
+  - Repeating words, phrases and sentences
+  - Reading: match a word with a picture
+  - Finishing sentences
 
-- **Progress Tracking**
-  - Detailed analytics and charts
-  - Session history
-  - Performance by exercise type
-  - Streak tracking
-  - Time spent metrics
+- **Answering your own way**: speak, type, or listen to the answer and check yourself
 
-- **Multi-Language Support**
-  - 🇬🇧 English
-  - 🇵🇱 Polish (Polski)
-  - Easy language switching
-  - Localized content and exercises
+- **Help before failure**: cues go from the meaning to the whole word, and there is
+  always another attempt
 
-- **Universal App**
-  - Optimized for iPhone (all sizes)
-  - Optimized for iPad
-  - Adaptive layouts
-  - Landscape and portrait support
+- **Daily practice**: difficult words come back more often, and each skill has its own
+  level
+
+- **Nothing gets lost**: continue an unfinished session later; without a connection,
+  results wait on the device
+
+- **Works without an account** and offline
+
+- **Progress Tracking**: charts, history, results by type, days in a row, words mastered
+
+- **iPhone, iPad and Mac** (through Mac Catalyst)
 
 ### 🔐 Security & Privacy
 
 - Secure authentication with JWT tokens
 - Keychain storage for sensitive data
 - HTTPS encryption (production)
-- No data sharing with third parties
-- HIPAA compliance considerations
+- Results stay on the device unless you create an account
+- Speech is recognised on the device where possible, otherwise by Apple; Settings says which
 
 ### ♿ Accessibility
 
-- Voice-over support
-- Large text options
-- High contrast mode ready
-- Haptic feedback
-- Simple, clear interface
+- Prompts, answers and cues read aloud, at three speeds
+- VoiceOver labels that do not give answers away
+- Dark mode, high contrast and large text, from the device or from the app
+- Text contrast of at least 4.5:1, checked by tests
+- Large buttons and short, concrete texts
 
 ## 🚀 Quick Start
 
@@ -206,10 +203,15 @@ iOSAfasia/
 
 ### Automated Tests
 
-Run tests in Xcode:
+Scoring, cues, exercises and planning need no Apple frameworks, so they can be tested in
+seconds, also on Linux:
 ```bash
-⌘ + U  # Run all tests
+swift test --package-path iOS
 ```
+
+In Xcode, `⌘ + U` also runs the interface tests, which use the app like a person would and
+leave screenshots in the results. On every pull request, all tests run on an iPhone, an
+iPad and a Mac.
 
 ### Manual Testing
 
@@ -244,14 +246,14 @@ See [BUILD_INSTRUCTIONS.md](iOS/BUILD_INSTRUCTIONS.md) for detailed steps.
 - ✅ Core therapy exercises
 - ✅ Progress tracking
 - ✅ Multi-language support (English, Polish)
-- ✅ iPhone and iPad support
+- ✅ iPhone, iPad and Mac support
 - ✅ User authentication
 
 ### Version 1.1 (Planned)
-- [ ] Offline mode with local storage
-- [ ] Voice recording and playback
-- [ ] Push notifications for reminders
-- [ ] Dark mode support
+- ✅ Offline mode with local storage
+- ✅ Answering by voice
+- ✅ Daily reminder
+- ✅ Dark mode, high contrast and large text
 - [ ] Additional languages (Spanish, French)
 
 ### Version 2.0 (Future)
@@ -261,7 +263,6 @@ See [BUILD_INSTRUCTIONS.md](iOS/BUILD_INSTRUCTIONS.md) for detailed steps.
 - [ ] Clinician dashboard
 - [ ] Custom exercise creation
 - [ ] Video exercises
-- [ ] Speech-to-text integration
 
 ## 🤝 Contributing
 

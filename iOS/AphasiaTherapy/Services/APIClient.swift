@@ -16,10 +16,9 @@ class APIClient: ObservableObject {
     private let session: URLSession
     private var cancellables = Set<AnyCancellable>()
 
-    init(baseURL: String = "http://localhost:8000") {
+    init(baseURL: String = "http://localhost:8000", configuration: URLSessionConfiguration = .default) {
         self.baseURL = baseURL
 
-        let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = 30
         configuration.timeoutIntervalForResource = 300
         self.session = URLSession(configuration: configuration)
@@ -149,9 +148,11 @@ class APIClient: ObservableObject {
             throw APIError.httpError(statusCode: httpResponse.statusCode)
         }
 
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(T.self, from: data)
+        do {
+            return try Self.makeJSONDecoder().decode(T.self, from: data)
+        } catch {
+            throw APIError.decodingError(error)
+        }
     }
 
     private func authenticatedRequest<T: Decodable>(
@@ -188,38 +189,49 @@ class APIClient: ObservableObject {
             throw APIError.httpError(statusCode: httpResponse.statusCode)
         }
 
+        do {
+            return try Self.makeJSONDecoder().decode(T.self, from: data)
+        } catch {
+            throw APIError.decodingError(error)
+        }
+    }
+
+    // MARK: - JSON Decoding
+
+    /// Builds a decoder that accepts ISO8601 dates with or without fractional
+    /// seconds (e.g. both "2024-01-01T00:00:00Z" and "2024-01-01T00:00:00.123Z").
+    static func makeJSONDecoder() -> JSONDecoder {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(T.self, from: data)
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let string = try container.decode(String.self)
+            if let date = ISO8601DateFormatter.withFractionalSeconds.date(from: string)
+                ?? ISO8601DateFormatter.standard.date(from: string) {
+                return date
+            }
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Invalid ISO8601 date: \(string)"
+            )
+        }
+        return decoder
     }
 }
 
-// MARK: - API Error
+// MARK: - ISO8601 Date Formatters
 
-enum APIError: LocalizedError {
-    case invalidURL
-    case invalidResponse
-    case httpError(statusCode: Int)
-    case unauthorized
-    case decodingError(Error)
-    case networkError(Error)
+private extension ISO8601DateFormatter {
+    static let withFractionalSeconds: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
 
-    var errorDescription: String? {
-        switch self {
-        case .invalidURL:
-            return "Invalid URL"
-        case .invalidResponse:
-            return "Invalid response from server"
-        case .httpError(let statusCode):
-            return "HTTP error: \(statusCode)"
-        case .unauthorized:
-            return "Unauthorized. Please log in again."
-        case .decodingError(let error):
-            return "Failed to decode response: \(error.localizedDescription)"
-        case .networkError(let error):
-            return "Network error: \(error.localizedDescription)"
-        }
-    }
+    static let standard: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
 }
 
 // MARK: - Health Response Models

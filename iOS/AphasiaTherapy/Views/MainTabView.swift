@@ -8,36 +8,41 @@
 import SwiftUI
 
 struct MainTabView: View {
-    @EnvironmentObject var localizationManager: LocalizationManager
-    @State private var selectedTab = 0
+    enum Tab { case home, sessions, progress, settings }
+
+    @EnvironmentObject private var localizationManager: LocalizationManager
+    @State private var selectedTab = Tab.home
+    /// Another number builds the tabs anew.
+    @State private var generation = 0
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            HomeView()
-                .tabItem {
-                    Label(localizationManager.localize("home"), systemImage: "house.fill")
-                }
-                .tag(0)
+            HomeView(onBrowse: browse)
+                .tabItem { Label(localizationManager.localize("home"), systemImage: "house.fill") }
+                .tag(Tab.home)
 
             SessionsView()
-                .tabItem {
-                    Label(localizationManager.localize("sessions"), systemImage: "list.bullet.rectangle")
-                }
-                .tag(1)
+                .tabItem { Label(localizationManager.localize("sessions"), systemImage: "list.bullet.rectangle") }
+                .tag(Tab.sessions)
 
-            ProgressView()
-                .tabItem {
-                    Label(localizationManager.localize("progress"), systemImage: "chart.line.uptrend.xyaxis")
-                }
-                .tag(2)
+            ProgressDashboardView()
+                .tabItem { Label(localizationManager.localize("progress"), systemImage: "chart.line.uptrend.xyaxis") }
+                .tag(Tab.progress)
 
-            ProfileView()
-                .tabItem {
-                    Label(localizationManager.localize("profile"), systemImage: "person.fill")
-                }
-                .tag(3)
+            SettingsView()
+                .tabItem { Label(localizationManager.localize("profile"), systemImage: "gearshape.fill") }
+                .tag(Tab.settings)
         }
-        .accentColor(.blue)
+        .id(generation)
+    }
+
+    private func browse() {
+        selectedTab = .sessions
+        #if targetEnvironment(macCatalyst)
+        // The tabs in the title bar only follow a click. Without this they would go on
+        // showing "Home" as the selected one.
+        generation += 1
+        #endif
     }
 }
 
@@ -47,5 +52,6 @@ struct MainTabView_Previews: PreviewProvider {
             .environmentObject(AuthenticationManager())
             .environmentObject(APIClient())
             .environmentObject(LocalizationManager())
+            .environmentObject(SettingsStore.shared)
     }
 }

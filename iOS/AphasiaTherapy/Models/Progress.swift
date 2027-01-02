@@ -29,13 +29,15 @@ struct UserProgress: Codable {
     }
 }
 
-struct SessionHistory: Codable, Identifiable {
+struct SessionHistory: Codable, Identifiable, Equatable {
     let id: String
     var sessionName: String
     var score: Double
     var completedAt: Date
     var timeSpent: Int
     var exercisesCompleted: Int
+    /// Raw value of the `SessionType`. Missing in entries saved by older versions.
+    var sessionType: String?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -44,10 +46,11 @@ struct SessionHistory: Codable, Identifiable {
         case completedAt = "completed_at"
         case timeSpent = "time_spent"
         case exercisesCompleted = "exercises_completed"
+        case sessionType = "session_type"
     }
 }
 
-struct TypePerformance: Codable {
+struct TypePerformance: Codable, Equatable {
     var sessionsCompleted: Int
     var averageScore: Double
     var totalTimeSpent: Int

@@ -2,158 +2,140 @@
 //  AuthenticationView.swift
 //  AphasiaTherapy
 //
-//  Authentication screen with login and registration
+//  The first screen. Practicing without an account comes first, because an email and a
+//  password are a real obstacle with writing or memory difficulties.
 //
 
 import SwiftUI
 
 struct AuthenticationView: View {
-    @EnvironmentObject var authManager: AuthenticationManager
-    @EnvironmentObject var localizationManager: LocalizationManager
+    @EnvironmentObject private var authManager: AuthenticationManager
+    @EnvironmentObject private var localizationManager: LocalizationManager
+    @Environment(\.theme) private var theme
 
+    @State private var isFormShown = false
     @State private var isLoginMode = true
     @State private var email = ""
     @State private var password = ""
     @State private var confirmPassword = ""
     @State private var name = ""
-    @State private var showError = false
+
+    private static let minimumPasswordLength = 6
+
+    private var phrases: Phrasebook { localizationManager.phrasebook }
 
     var body: some View {
-        NavigationView {
-            ZStack {
-                // Background gradient
-                LinearGradient(
-                    gradient: Gradient(colors: [Color.blue.opacity(0.6), Color.purple.opacity(0.6)]),
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
+        ScrollView {
+            VStack(spacing: 24) {
+                Image(systemName: "brain.head.profile")
+                    .font(.system(size: 80))
+                    .foregroundColor(theme.accent)
+                    .accessibilityHidden(true)
+                Text(phrases.text("app_name"))
+                    .textStyle(.largeTitle)
+                    .fontWeight(.bold)
+                    .foregroundColor(theme.text)
 
-                ScrollView {
-                    VStack(spacing: 30) {
-                        // Logo and title
-                        VStack(spacing: 15) {
-                            Image(systemName: "brain.head.profile")
-                                .font(.system(size: 80))
-                                .foregroundColor(.white)
+                languageMenu
 
-                            Text(localizationManager.localize("app_name"))
-                                .font(.largeTitle)
-                                .fontWeight(.bold)
-                                .foregroundColor(.white)
-                        }
-                        .padding(.top, 50)
+                VStack(spacing: 12) {
+                    Button(phrases.text("practice_no_account")) { authManager.continueAsGuest() }
+                        .buttonStyle(.primary)
+                        .accessibilityIdentifier("practice-without-account")
+                    Text(phrases.text("practice_no_account_desc"))
+                        .textStyle(.body)
+                        .foregroundColor(theme.secondaryText)
+                }
 
-                        // Form card
-                        VStack(spacing: 20) {
-                            // Mode selector
-                            Picker("", selection: $isLoginMode) {
-                                Text(localizationManager.localize("login")).tag(true)
-                                Text(localizationManager.localize("register")).tag(false)
-                            }
-                            .pickerStyle(SegmentedPickerStyle())
-                            .padding(.bottom, 10)
-
-                            // Name field (registration only)
-                            if !isLoginMode {
-                                TextField(localizationManager.localize("name"), text: $name)
-                                    .textFieldStyle(RoundedTextFieldStyle())
-                                    .textContentType(.name)
-                                    .autocapitalization(.words)
-                            }
-
-                            // Email field
-                            TextField(localizationManager.localize("email"), text: $email)
-                                .textFieldStyle(RoundedTextFieldStyle())
-                                .textContentType(.emailAddress)
-                                .autocapitalization(.none)
-                                .keyboardType(.emailAddress)
-
-                            // Password field
-                            SecureField(localizationManager.localize("password"), text: $password)
-                                .textFieldStyle(RoundedTextFieldStyle())
-                                .textContentType(isLoginMode ? .password : .newPassword)
-
-                            // Confirm password (registration only)
-                            if !isLoginMode {
-                                SecureField(localizationManager.localize("confirm_password"), text: $confirmPassword)
-                                    .textFieldStyle(RoundedTextFieldStyle())
-                                    .textContentType(.newPassword)
-
-                                // Language selector (registration only)
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text(localizationManager.localize("language_preference"))
-                                        .font(.subheadline)
-                                        .foregroundColor(.gray)
-
-                                    Picker("", selection: $localizationManager.currentLanguage) {
-                                        ForEach(Language.allCases) { language in
-                                            HStack {
-                                                Text(language.flag)
-                                                Text(language.displayName)
-                                            }.tag(language)
-                                        }
-                                    }
-                                    .pickerStyle(SegmentedPickerStyle())
-                                }
-                            }
-
-                            // Error message
-                            if let errorMessage = authManager.errorMessage {
-                                Text(errorMessage)
-                                    .font(.caption)
-                                    .foregroundColor(.red)
-                                    .multilineTextAlignment(.center)
-                            }
-
-                            // Submit button
-                            Button(action: handleSubmit) {
-                                if authManager.isLoading {
-                                    ProgressView()
-                                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                } else {
-                                    Text(isLoginMode ? localizationManager.localize("login") : localizationManager.localize("create_account"))
-                                        .fontWeight(.semibold)
-                                }
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.blue)
-                            .foregroundColor(.white)
-                            .cornerRadius(10)
-                            .disabled(authManager.isLoading || !isFormValid)
-
-                            // Forgot password link (login only)
-                            if isLoginMode {
-                                Button(localizationManager.localize("forgot_password")) {
-                                    // Handle forgot password
-                                }
-                                .font(.caption)
-                                .foregroundColor(.blue)
-                            }
-                        }
-                        .padding(30)
-                        .background(Color.white)
-                        .cornerRadius(20)
-                        .shadow(radius: 10)
-                        .padding(.horizontal, 20)
-                    }
-                    .padding(.bottom, 50)
+                if isFormShown {
+                    form
+                } else {
+                    Button(phrases.text("login_or_register")) { isFormShown = true }
+                        .buttonStyle(.secondary)
+                        .accessibilityIdentifier("show-login")
                 }
             }
+            .padding(24)
+            .padding(.top, 32)
+            .readableWidth(480)
         }
+        .background(theme.background.ignoresSafeArea())
+    }
+
+    /// Reachable before logging in: otherwise someone facing the wrong language could
+    /// not get any further.
+    private var languageMenu: some View {
+        Picker(phrases.text("language_preference"), selection: $localizationManager.currentLanguage) {
+            ForEach(Language.allCases) { language in
+                Text("\(language.flag) \(language.displayName)").tag(language)
+            }
+        }
+        .pickerStyle(.menu)
+        .frame(minHeight: 44)
+        .accessibilityIdentifier("language")
+    }
+
+    private var form: some View {
+        VStack(spacing: 16) {
+            Picker(phrases.text("login_or_register"), selection: $isLoginMode) {
+                Text(phrases.text("login")).tag(true)
+                Text(phrases.text("register")).tag(false)
+            }
+            .pickerStyle(.segmented)
+
+            if !isLoginMode {
+                TextField(phrases.text("name"), text: $name)
+                    .textContentType(.name)
+                    .modifier(FormField())
+            }
+            TextField(phrases.text("email"), text: $email)
+                .textContentType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.emailAddress)
+                .modifier(FormField())
+            SecureField(phrases.text("password"), text: $password)
+                .textContentType(isLoginMode ? .password : .newPassword)
+                .modifier(FormField())
+            if !isLoginMode {
+                SecureField(phrases.text("confirm_password"), text: $confirmPassword)
+                    .textContentType(.newPassword)
+                    .modifier(FormField())
+                Text(phrases.text("password_rule"))
+                    .textStyle(.body)
+                    .foregroundColor(theme.secondaryText)
+            }
+
+            if let errorKey = authManager.errorKey {
+                Text(phrases.text(errorKey))
+                    .textStyle(.body)
+                    .foregroundColor(theme.error)
+                    .multilineTextAlignment(.center)
+            }
+
+            Button(action: submit) {
+                if authManager.isLoading {
+                    ProgressView()
+                } else {
+                    Text(phrases.text(isLoginMode ? "login" : "create_account"))
+                }
+            }
+            .buttonStyle(.primary)
+            .disabled(authManager.isLoading || !isFormValid)
+        }
+        .card()
     }
 
     private var isFormValid: Bool {
         if isLoginMode {
             return !email.isEmpty && !password.isEmpty
         } else {
-            return !email.isEmpty && !password.isEmpty && !name.isEmpty &&
-                   password == confirmPassword && password.count >= 6
+            return !email.isEmpty && !name.isEmpty && password == confirmPassword
+                && password.count >= Self.minimumPasswordLength
         }
     }
 
-    private func handleSubmit() {
+    private func submit() {
         Task {
             if isLoginMode {
                 await authManager.login(email: email, password: password)
@@ -169,14 +151,16 @@ struct AuthenticationView: View {
     }
 }
 
-// MARK: - Custom TextField Style
+private struct FormField: ViewModifier {
+    @Environment(\.theme) private var theme
 
-struct RoundedTextFieldStyle: TextFieldStyle {
-    func _body(configuration: TextField<Self._Label>) -> some View {
-        configuration
-            .padding()
-            .background(Color.gray.opacity(0.1))
-            .cornerRadius(10)
+    func body(content: Content) -> some View {
+        content
+            .textStyle(.title3)
+            .foregroundColor(theme.text)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 56)
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.border, lineWidth: 1.5))
     }
 }
 

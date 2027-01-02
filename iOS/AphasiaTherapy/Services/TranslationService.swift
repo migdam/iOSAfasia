@@ -20,6 +20,12 @@ class TranslationService {
         self.apiKey = apiKey.isEmpty ? UserDefaults.standard.string(forKey: "translation_api_key") ?? "" : apiKey
     }
 
+    /// Without an API key every request would fail.
+    var isConfigured: Bool { !apiKey.isEmpty }
+
+    /// Longer lists do not fit in one answer and would be cut off in the middle.
+    private static let textsPerRequest = 20
+
     // MARK: - Translation Methods
 
     /// Translate a single text string to target language
@@ -88,21 +94,24 @@ class TranslationService {
         }
 
         // Translate remaining texts
-        let translations = try await performBatchAITranslation(
-            texts: textsToTranslate,
-            sourceLanguage: sourceLanguage,
-            targetLanguage: targetLanguage
-        )
-
-        // Cache and add to results
-        for (text, translation) in translations {
-            cacheManager.cacheTranslation(
-                text: text,
-                translation: translation,
+        for start in stride(from: 0, to: textsToTranslate.count, by: Self.textsPerRequest) {
+            let part = Array(textsToTranslate[start..<min(start + Self.textsPerRequest, textsToTranslate.count)])
+            let translations = try await performBatchAITranslation(
+                texts: part,
                 sourceLanguage: sourceLanguage,
                 targetLanguage: targetLanguage
             )
-            results[text] = translation
+
+            // Cache and add to results
+            for (text, translation) in translations {
+                cacheManager.cacheTranslation(
+                    text: text,
+                    translation: translation,
+                    sourceLanguage: sourceLanguage,
+                    targetLanguage: targetLanguage
+                )
+                results[text] = translation
+            }
         }
 
         return results
@@ -142,6 +151,7 @@ class TranslationService {
         let prompt = """
         Translate the following texts from \(sourceLanguage.displayName) to \(targetLanguage.displayName).
         Return each translation on a new line, prefixed with the same number.
+        Keep placeholders in curly braces, such as {count}, unchanged.
         Keep the same tone and formality level.
         For medical/therapy terms, use professional terminology.
 
@@ -191,7 +201,7 @@ class TranslationService {
                 ["role": "user", "content": prompt]
             ],
             "temperature": 0.3,
-            "max_tokens": 500
+            "max_tokens": 1500
         ]
 
         request.httpBody = try JSONSerialization.data(withJSONObject: requestBody)
@@ -238,7 +248,10 @@ class TranslationCacheManager {
     }
 
     private func cacheKey(text: String, sourceLanguage: Language, targetLanguage: Language) -> String {
-        return "\(sourceLanguage.rawValue)_\(targetLanguage.rawValue)_\(text.hashValue)"
+        // Use the source text directly so cache keys stay stable across launches.
+        // String.hashValue is seeded per process, which previously made persisted
+        // translations un-retrievable after the app restarted.
+        return "\(sourceLanguage.rawValue)_\(targetLanguage.rawValue)_\(text)"
     }
 
     private func loadCache() {

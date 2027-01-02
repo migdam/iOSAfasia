@@ -70,26 +70,3 @@ extension View {
         self.font(.system(size: DeviceHelper.isIPad ? size * 1.2 : size))
     }
 }
-
-// MARK: - Haptic Feedback
-
-class HapticManager {
-    static let shared = HapticManager()
-
-    private init() {}
-
-    func impact(style: UIImpactFeedbackGenerator.FeedbackStyle = .medium) {
-        let generator = UIImpactFeedbackGenerator(style: style)
-        generator.impactOccurred()
-    }
-
-    func notification(type: UINotificationFeedbackGenerator.FeedbackType) {
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(type)
-    }
-
-    func selection() {
-        let generator = UISelectionFeedbackGenerator()
-        generator.selectionChanged()
-    }
-}

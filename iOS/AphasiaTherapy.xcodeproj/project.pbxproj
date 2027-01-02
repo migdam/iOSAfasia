@@ -7,21 +7,162 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		AphasiaTherapyApp.swift in Sources = {isa = PBXBuildFile; };
-		ContentView.swift in Sources = {isa = PBXBuildFile; };
-		Assets.xcassets in Resources = {isa = PBXBuildFile; };
+		BF0000000000000000000001 /* AphasiaTherapyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000001 /* AphasiaTherapyApp.swift */; };
+		BF0000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000002 /* ContentView.swift */; };
+		BF0000000000000000000003 /* User.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000003 /* User.swift */; };
+		BF0000000000000000000004 /* TherapySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000004 /* TherapySession.swift */; };
+		BF0000000000000000000005 /* Progress.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000005 /* Progress.swift */; };
+		BF000000000000000000001A /* APIError.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000001A /* APIError.swift */; };
+		BF000000000000000000001B /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000001B /* AppPreferences.swift */; };
+		BF000000000000000000001C /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000001C /* Language.swift */; };
+		BF0000000000000000000006 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000006 /* MainTabView.swift */; };
+		BF0000000000000000000007 /* AuthenticationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000007 /* AuthenticationView.swift */; };
+		BF0000000000000000000008 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000008 /* HomeView.swift */; };
+		BF0000000000000000000009 /* SessionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000009 /* SessionsView.swift */; };
+		BF000000000000000000000A /* ProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000000A /* ProgressView.swift */; };
+		BF000000000000000000000B /* ExerciseSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000000B /* ExerciseSessionView.swift */; };
+		BF000000000000000000000C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000000C /* SettingsView.swift */; };
+		BF000000000000000000000D /* LanguageSelectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000000D /* LanguageSelectorView.swift */; };
+		BF000000000000000000001D /* AnswerInputViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000001D /* AnswerInputViews.swift */; };
+		BF000000000000000000001E /* ExerciseFeedbackViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000001E /* ExerciseFeedbackViews.swift */; };
+		BF000000000000000000001F /* ExercisePromptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000001F /* ExercisePromptView.swift */; };
+		BF0000000000000000000020 /* SessionCompletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000020 /* SessionCompletionView.swift */; };
+		BF000000000000000000000E /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000000E /* APIClient.swift */; };
+		BF000000000000000000000F /* AuthenticationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000000F /* AuthenticationManager.swift */; };
+		BF0000000000000000000010 /* TranslationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000010 /* TranslationService.swift */; };
+		BF0000000000000000000011 /* LocalizationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000011 /* LocalizationManager.swift */; };
+		BF0000000000000000000017 /* SpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000017 /* SpeechService.swift */; };
+		BF0000000000000000000018 /* TherapyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000018 /* TherapyEngine.swift */; };
+		BF0000000000000000000019 /* LocalContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000019 /* LocalContent.swift */; };
+		BF0000000000000000000060 /* DayClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000060 /* DayClock.swift */; };
+		BF0000000000000000000021 /* FeedbackService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000021 /* FeedbackService.swift */; };
+		BF0000000000000000000022 /* Phonology.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000022 /* Phonology.swift */; };
+		BF0000000000000000000023 /* PracticePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000023 /* PracticePlanner.swift */; };
+		BF0000000000000000000024 /* ProgressModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000024 /* ProgressModel.swift */; };
+		BF0000000000000000000025 /* ReminderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000025 /* ReminderService.swift */; };
+		BF0000000000000000000026 /* SessionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000026 /* SessionEngine.swift */; };
+		BF0000000000000000000027 /* SessionPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000027 /* SessionPersistence.swift */; };
+		BF0000000000000000000028 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000028 /* SettingsStore.swift */; };
+		BF0000000000000000000029 /* SpeechRecognitionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000029 /* SpeechRecognitionService.swift */; };
+		BF000000000000000000002A /* Translations.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000002A /* Translations.swift */; };
+		BF000000000000000000002B /* WordBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000002B /* WordBank.swift */; };
+		BF0000000000000000000012 /* Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000012 /* Extensions.swift */; };
+		BF0000000000000000000013 /* DeviceHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000013 /* DeviceHelper.swift */; };
+		BF000000000000000000002C /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000002C /* Palette.swift */; };
+		BF000000000000000000002D /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000002D /* Theme.swift */; };
+		BF000000000000000000002E /* ToneSynthesizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000002E /* ToneSynthesizer.swift */; };
+		BF000000000000000000002F /* UserDefaults+Codable.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000002F /* UserDefaults+Codable.swift */; };
+		BF0000000000000000000030 /* AppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000030 /* AppTests.swift */; };
+		BF0000000000000000000031 /* ContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000031 /* ContentTests.swift */; };
+		BF0000000000000000000032 /* InterfaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000032 /* InterfaceTests.swift */; };
+		BF0000000000000000000033 /* PersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000033 /* PersistenceTests.swift */; };
+		BF0000000000000000000034 /* PhonologyAndCueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000034 /* PhonologyAndCueTests.swift */; };
+		BF0000000000000000000035 /* PracticePlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000035 /* PracticePlannerTests.swift */; };
+		BF0000000000000000000036 /* ScoringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000036 /* ScoringTests.swift */; };
+		BF0000000000000000000037 /* SessionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000037 /* SessionEngineTests.swift */; };
+		BF0000000000000000000038 /* PracticeFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000038 /* PracticeFlowTests.swift */; };
+		BF0000000000000000000014 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000014 /* Assets.xcassets */; };
+		BF0000000000000000000039 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000039 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		CD0000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0C0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7A0000000000000000000001;
+			remoteInfo = AphasiaTherapy;
+		};
+		CD0000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0C0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7A0000000000000000000001;
+			remoteInfo = AphasiaTherapy;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
-		AphasiaTherapy.app = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AphasiaTherapy.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		AphasiaTherapyApp.swift = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AphasiaTherapyApp.swift; sourceTree = "<group>"; };
-		ContentView.swift = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		Assets.xcassets = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		Info.plist = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		FE0000000000000000000001 /* AphasiaTherapyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AphasiaTherapyApp.swift; sourceTree = "<group>"; };
+		FE0000000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		FE0000000000000000000003 /* User.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = User.swift; sourceTree = "<group>"; };
+		FE0000000000000000000004 /* TherapySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TherapySession.swift; sourceTree = "<group>"; };
+		FE0000000000000000000005 /* Progress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Progress.swift; sourceTree = "<group>"; };
+		FE000000000000000000001A /* APIError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIError.swift; sourceTree = "<group>"; };
+		FE000000000000000000001B /* AppPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPreferences.swift; sourceTree = "<group>"; };
+		FE000000000000000000001C /* Language.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Language.swift; sourceTree = "<group>"; };
+		FE0000000000000000000006 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
+		FE0000000000000000000007 /* AuthenticationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticationView.swift; sourceTree = "<group>"; };
+		FE0000000000000000000008 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		FE0000000000000000000009 /* SessionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionsView.swift; sourceTree = "<group>"; };
+		FE000000000000000000000A /* ProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressView.swift; sourceTree = "<group>"; };
+		FE000000000000000000000B /* ExerciseSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSessionView.swift; sourceTree = "<group>"; };
+		FE000000000000000000000C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		FE000000000000000000000D /* LanguageSelectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageSelectorView.swift; sourceTree = "<group>"; };
+		FE000000000000000000001D /* AnswerInputViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnswerInputViews.swift; sourceTree = "<group>"; };
+		FE000000000000000000001E /* ExerciseFeedbackViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseFeedbackViews.swift; sourceTree = "<group>"; };
+		FE000000000000000000001F /* ExercisePromptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePromptView.swift; sourceTree = "<group>"; };
+		FE0000000000000000000020 /* SessionCompletionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCompletionView.swift; sourceTree = "<group>"; };
+		FE000000000000000000000E /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		FE000000000000000000000F /* AuthenticationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticationManager.swift; sourceTree = "<group>"; };
+		FE0000000000000000000010 /* TranslationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationService.swift; sourceTree = "<group>"; };
+		FE0000000000000000000011 /* LocalizationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationManager.swift; sourceTree = "<group>"; };
+		FE0000000000000000000017 /* SpeechService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechService.swift; sourceTree = "<group>"; };
+		FE0000000000000000000018 /* TherapyEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TherapyEngine.swift; sourceTree = "<group>"; };
+		FE0000000000000000000019 /* LocalContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalContent.swift; sourceTree = "<group>"; };
+		FE0000000000000000000060 /* DayClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayClock.swift; sourceTree = "<group>"; };
+		FE0000000000000000000021 /* FeedbackService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackService.swift; sourceTree = "<group>"; };
+		FE0000000000000000000022 /* Phonology.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phonology.swift; sourceTree = "<group>"; };
+		FE0000000000000000000023 /* PracticePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticePlanner.swift; sourceTree = "<group>"; };
+		FE0000000000000000000024 /* ProgressModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressModel.swift; sourceTree = "<group>"; };
+		FE0000000000000000000025 /* ReminderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderService.swift; sourceTree = "<group>"; };
+		FE0000000000000000000026 /* SessionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionEngine.swift; sourceTree = "<group>"; };
+		FE0000000000000000000027 /* SessionPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionPersistence.swift; sourceTree = "<group>"; };
+		FE0000000000000000000028 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		FE0000000000000000000029 /* SpeechRecognitionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecognitionService.swift; sourceTree = "<group>"; };
+		FE000000000000000000002A /* Translations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Translations.swift; sourceTree = "<group>"; };
+		FE000000000000000000002B /* WordBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordBank.swift; sourceTree = "<group>"; };
+		FE0000000000000000000012 /* Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Extensions.swift; sourceTree = "<group>"; };
+		FE0000000000000000000013 /* DeviceHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceHelper.swift; sourceTree = "<group>"; };
+		FE000000000000000000002C /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		FE000000000000000000002D /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		FE000000000000000000002E /* ToneSynthesizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToneSynthesizer.swift; sourceTree = "<group>"; };
+		FE000000000000000000002F /* UserDefaults+Codable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UserDefaults+Codable.swift"; sourceTree = "<group>"; };
+		FE0000000000000000000030 /* AppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTests.swift; sourceTree = "<group>"; };
+		FE0000000000000000000031 /* ContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentTests.swift; sourceTree = "<group>"; };
+		FE0000000000000000000032 /* InterfaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterfaceTests.swift; sourceTree = "<group>"; };
+		FE0000000000000000000033 /* PersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceTests.swift; sourceTree = "<group>"; };
+		FE0000000000000000000034 /* PhonologyAndCueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhonologyAndCueTests.swift; sourceTree = "<group>"; };
+		FE0000000000000000000035 /* PracticePlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticePlannerTests.swift; sourceTree = "<group>"; };
+		FE0000000000000000000036 /* ScoringTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringTests.swift; sourceTree = "<group>"; };
+		FE0000000000000000000037 /* SessionEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionEngineTests.swift; sourceTree = "<group>"; };
+		FE0000000000000000000038 /* PracticeFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeFlowTests.swift; sourceTree = "<group>"; };
+		FE0000000000000000000014 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		FE000000000000000000003A /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		FE000000000000000000003B /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		FE0000000000000000000015 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		FE000000000000000000003C /* AphasiaTherapy-Mac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "AphasiaTherapy-Mac.entitlements"; sourceTree = "<group>"; };
+		FE0000000000000000000016 /* AphasiaTherapy.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AphasiaTherapy.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FE000000000000000000003D /* AphasiaTherapyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AphasiaTherapyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FE000000000000000000003E /* AphasiaTherapyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AphasiaTherapyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		{
+		AA0000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000008 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -31,50 +172,155 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		{
+		EE0000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
-				AphasiaTherapy,
-				Products,
+				EE0000000000000000000002 /* AphasiaTherapy */,
+				EE0000000000000000000009 /* AphasiaTherapyTests */,
+				EE000000000000000000000A /* AphasiaTherapyUITests */,
+				EE0000000000000000000008 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		Products = {
+		EE0000000000000000000002 /* AphasiaTherapy */ = {
 			isa = PBXGroup;
 			children = (
-				AphasiaTherapy.app,
+				FE0000000000000000000001 /* AphasiaTherapyApp.swift */,
+				FE0000000000000000000002 /* ContentView.swift */,
+				EE0000000000000000000003 /* Models */,
+				EE0000000000000000000004 /* Views */,
+				EE0000000000000000000005 /* Services */,
+				EE0000000000000000000006 /* Utilities */,
+				EE0000000000000000000007 /* Resources */,
+				FE0000000000000000000015 /* Info.plist */,
+				FE000000000000000000003C /* AphasiaTherapy-Mac.entitlements */,
+			);
+			path = AphasiaTherapy;
+			sourceTree = "<group>";
+		};
+		EE0000000000000000000003 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000000000000000000003 /* User.swift */,
+				FE0000000000000000000004 /* TherapySession.swift */,
+				FE0000000000000000000005 /* Progress.swift */,
+				FE000000000000000000001A /* APIError.swift */,
+				FE000000000000000000001B /* AppPreferences.swift */,
+				FE000000000000000000001C /* Language.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		EE0000000000000000000004 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000000000000000000006 /* MainTabView.swift */,
+				FE0000000000000000000007 /* AuthenticationView.swift */,
+				FE0000000000000000000008 /* HomeView.swift */,
+				FE0000000000000000000009 /* SessionsView.swift */,
+				FE000000000000000000000A /* ProgressView.swift */,
+				FE000000000000000000000B /* ExerciseSessionView.swift */,
+				FE000000000000000000000C /* SettingsView.swift */,
+				FE000000000000000000000D /* LanguageSelectorView.swift */,
+				FE000000000000000000001D /* AnswerInputViews.swift */,
+				FE000000000000000000001E /* ExerciseFeedbackViews.swift */,
+				FE000000000000000000001F /* ExercisePromptView.swift */,
+				FE0000000000000000000020 /* SessionCompletionView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		EE0000000000000000000005 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				FE000000000000000000000E /* APIClient.swift */,
+				FE000000000000000000000F /* AuthenticationManager.swift */,
+				FE0000000000000000000010 /* TranslationService.swift */,
+				FE0000000000000000000011 /* LocalizationManager.swift */,
+				FE0000000000000000000017 /* SpeechService.swift */,
+				FE0000000000000000000018 /* TherapyEngine.swift */,
+				FE0000000000000000000019 /* LocalContent.swift */,
+				FE0000000000000000000060 /* DayClock.swift */,
+				FE0000000000000000000021 /* FeedbackService.swift */,
+				FE0000000000000000000022 /* Phonology.swift */,
+				FE0000000000000000000023 /* PracticePlanner.swift */,
+				FE0000000000000000000024 /* ProgressModel.swift */,
+				FE0000000000000000000025 /* ReminderService.swift */,
+				FE0000000000000000000026 /* SessionEngine.swift */,
+				FE0000000000000000000027 /* SessionPersistence.swift */,
+				FE0000000000000000000028 /* SettingsStore.swift */,
+				FE0000000000000000000029 /* SpeechRecognitionService.swift */,
+				FE000000000000000000002A /* Translations.swift */,
+				FE000000000000000000002B /* WordBank.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		EE0000000000000000000006 /* Utilities */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000000000000000000012 /* Extensions.swift */,
+				FE0000000000000000000013 /* DeviceHelper.swift */,
+				FE000000000000000000002C /* Palette.swift */,
+				FE000000000000000000002D /* Theme.swift */,
+				FE000000000000000000002E /* ToneSynthesizer.swift */,
+				FE000000000000000000002F /* UserDefaults+Codable.swift */,
+			);
+			path = Utilities;
+			sourceTree = "<group>";
+		};
+		EE0000000000000000000007 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000000000000000000014 /* Assets.xcassets */,
+				FE0000000000000000000039 /* InfoPlist.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		EE0000000000000000000008 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000000000000000000016 /* AphasiaTherapy.app */,
+				FE000000000000000000003D /* AphasiaTherapyTests.xctest */,
+				FE000000000000000000003E /* AphasiaTherapyUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		AphasiaTherapy = {
+		EE0000000000000000000009 /* AphasiaTherapyTests */ = {
 			isa = PBXGroup;
 			children = (
-				AphasiaTherapyApp.swift,
-				ContentView.swift,
-				Models,
-				Views,
-				ViewModels,
-				Services,
-				Resources,
-				Utilities,
-				Localization,
-				Assets.xcassets,
-				Info.plist,
+				FE0000000000000000000030 /* AppTests.swift */,
+				FE0000000000000000000031 /* ContentTests.swift */,
+				FE0000000000000000000032 /* InterfaceTests.swift */,
+				FE0000000000000000000033 /* PersistenceTests.swift */,
+				FE0000000000000000000034 /* PhonologyAndCueTests.swift */,
+				FE0000000000000000000035 /* PracticePlannerTests.swift */,
+				FE0000000000000000000036 /* ScoringTests.swift */,
+				FE0000000000000000000037 /* SessionEngineTests.swift */,
 			);
-			path = AphasiaTherapy;
+			path = AphasiaTherapyTests;
+			sourceTree = "<group>";
+		};
+		EE000000000000000000000A /* AphasiaTherapyUITests */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000000000000000000038 /* PracticeFlowTests.swift */,
+			);
+			path = AphasiaTherapyUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		AphasiaTherapy = {
+		7A0000000000000000000001 /* AphasiaTherapy */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = AphasiaTherapy;
+			buildConfigurationList = CF0000000000000000000002 /* Build configuration list for PBXNativeTarget "AphasiaTherapy" */;
 			buildPhases = (
-				Sources,
-				Frameworks,
-				Resources,
+				AA0000000000000000000001 /* Sources */,
+				AA0000000000000000000002 /* Frameworks */,
+				AA0000000000000000000003 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -82,93 +328,303 @@
 			);
 			name = AphasiaTherapy;
 			productName = AphasiaTherapy;
-			productReference = AphasiaTherapy.app;
+			productReference = FE0000000000000000000016 /* AphasiaTherapy.app */;
 			productType = "com.apple.product-type.application";
+		};
+		7A0000000000000000000002 /* AphasiaTherapyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CF0000000000000000000003 /* Build configuration list for PBXNativeTarget "AphasiaTherapyTests" */;
+			buildPhases = (
+				AA0000000000000000000004 /* Sources */,
+				AA0000000000000000000005 /* Frameworks */,
+				AA0000000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DD0000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = AphasiaTherapyTests;
+			productName = AphasiaTherapyTests;
+			productReference = FE000000000000000000003D /* AphasiaTherapyTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7A0000000000000000000003 /* AphasiaTherapyUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CF0000000000000000000004 /* Build configuration list for PBXNativeTarget "AphasiaTherapyUITests" */;
+			buildPhases = (
+				AA0000000000000000000007 /* Sources */,
+				AA0000000000000000000008 /* Frameworks */,
+				AA0000000000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DD0000000000000000000002 /* PBXTargetDependency */,
+			);
+			name = AphasiaTherapyUITests;
+			productName = AphasiaTherapyUITests;
+			productReference = FE000000000000000000003E /* AphasiaTherapyUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		{
+		0C0000000000000000000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1500;
 				LastUpgradeCheck = 1500;
 				TargetAttributes = {
-					AphasiaTherapy = {
+					7A0000000000000000000001 = {
 						CreatedOnToolsVersion = 15.0;
+					};
+					7A0000000000000000000002 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = 7A0000000000000000000001;
+					};
+					7A0000000000000000000003 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = 7A0000000000000000000001;
 					};
 				};
 			};
-			buildConfigurationList = AphasiaTherapy;
+			buildConfigurationList = CF0000000000000000000001 /* Build configuration list for PBXProject "AphasiaTherapy" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				pl,
+				Base,
 			);
-			mainGroup = ;
-			productRefGroup = Products;
+			mainGroup = EE0000000000000000000001;
+			productRefGroup = EE0000000000000000000008 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				AphasiaTherapy,
+				7A0000000000000000000001 /* AphasiaTherapy */,
+				7A0000000000000000000002 /* AphasiaTherapyTests */,
+				7A0000000000000000000003 /* AphasiaTherapyUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		{
+		AA0000000000000000000003 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				Assets.xcassets in Resources,
+				BF0000000000000000000014 /* Assets.xcassets in Resources */,
+				BF0000000000000000000039 /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		{
+		AA0000000000000000000001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AphasiaTherapyApp.swift in Sources,
-				ContentView.swift in Sources,
+				BF0000000000000000000001 /* AphasiaTherapyApp.swift in Sources */,
+				BF0000000000000000000002 /* ContentView.swift in Sources */,
+				BF0000000000000000000003 /* User.swift in Sources */,
+				BF0000000000000000000004 /* TherapySession.swift in Sources */,
+				BF0000000000000000000005 /* Progress.swift in Sources */,
+				BF000000000000000000001A /* APIError.swift in Sources */,
+				BF000000000000000000001B /* AppPreferences.swift in Sources */,
+				BF000000000000000000001C /* Language.swift in Sources */,
+				BF0000000000000000000006 /* MainTabView.swift in Sources */,
+				BF0000000000000000000007 /* AuthenticationView.swift in Sources */,
+				BF0000000000000000000008 /* HomeView.swift in Sources */,
+				BF0000000000000000000009 /* SessionsView.swift in Sources */,
+				BF000000000000000000000A /* ProgressView.swift in Sources */,
+				BF000000000000000000000B /* ExerciseSessionView.swift in Sources */,
+				BF000000000000000000000C /* SettingsView.swift in Sources */,
+				BF000000000000000000000D /* LanguageSelectorView.swift in Sources */,
+				BF000000000000000000001D /* AnswerInputViews.swift in Sources */,
+				BF000000000000000000001E /* ExerciseFeedbackViews.swift in Sources */,
+				BF000000000000000000001F /* ExercisePromptView.swift in Sources */,
+				BF0000000000000000000020 /* SessionCompletionView.swift in Sources */,
+				BF000000000000000000000E /* APIClient.swift in Sources */,
+				BF000000000000000000000F /* AuthenticationManager.swift in Sources */,
+				BF0000000000000000000010 /* TranslationService.swift in Sources */,
+				BF0000000000000000000011 /* LocalizationManager.swift in Sources */,
+				BF0000000000000000000017 /* SpeechService.swift in Sources */,
+				BF0000000000000000000018 /* TherapyEngine.swift in Sources */,
+				BF0000000000000000000019 /* LocalContent.swift in Sources */,
+				BF0000000000000000000060 /* DayClock.swift in Sources */,
+				BF0000000000000000000021 /* FeedbackService.swift in Sources */,
+				BF0000000000000000000022 /* Phonology.swift in Sources */,
+				BF0000000000000000000023 /* PracticePlanner.swift in Sources */,
+				BF0000000000000000000024 /* ProgressModel.swift in Sources */,
+				BF0000000000000000000025 /* ReminderService.swift in Sources */,
+				BF0000000000000000000026 /* SessionEngine.swift in Sources */,
+				BF0000000000000000000027 /* SessionPersistence.swift in Sources */,
+				BF0000000000000000000028 /* SettingsStore.swift in Sources */,
+				BF0000000000000000000029 /* SpeechRecognitionService.swift in Sources */,
+				BF000000000000000000002A /* Translations.swift in Sources */,
+				BF000000000000000000002B /* WordBank.swift in Sources */,
+				BF0000000000000000000012 /* Extensions.swift in Sources */,
+				BF0000000000000000000013 /* DeviceHelper.swift in Sources */,
+				BF000000000000000000002C /* Palette.swift in Sources */,
+				BF000000000000000000002D /* Theme.swift in Sources */,
+				BF000000000000000000002E /* ToneSynthesizer.swift in Sources */,
+				BF000000000000000000002F /* UserDefaults+Codable.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF0000000000000000000030 /* AppTests.swift in Sources */,
+				BF0000000000000000000031 /* ContentTests.swift in Sources */,
+				BF0000000000000000000032 /* InterfaceTests.swift in Sources */,
+				BF0000000000000000000033 /* PersistenceTests.swift in Sources */,
+				BF0000000000000000000034 /* PhonologyAndCueTests.swift in Sources */,
+				BF0000000000000000000035 /* PracticePlannerTests.swift in Sources */,
+				BF0000000000000000000036 /* ScoringTests.swift in Sources */,
+				BF0000000000000000000037 /* SessionEngineTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF0000000000000000000038 /* PracticeFlowTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		DD0000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7A0000000000000000000001 /* AphasiaTherapy */;
+			targetProxy = CD0000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		DD0000000000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7A0000000000000000000001 /* AphasiaTherapy */;
+			targetProxy = CD0000000000000000000002 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		FE0000000000000000000039 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				FE000000000000000000003A /* en */,
+				FE000000000000000000003B /* pl */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
 /* Begin XCBuildConfiguration section */
-		Debug = {
+		CB0000000000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		CB0000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		CB0000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "AphasiaTherapy/AphasiaTherapy-Mac.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
 				DEVELOPMENT_TEAM = "";
+				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AphasiaTherapy/Info.plist;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aphasiatherapy.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MACCATALYST = YES;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -176,33 +632,34 @@
 			};
 			name = Debug;
 		};
-		Release = {
+		CB0000000000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "AphasiaTherapy/AphasiaTherapy-Mac.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
 				DEVELOPMENT_TEAM = "";
+				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AphasiaTherapy/Info.plist;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aphasiatherapy.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MACCATALYST = YES;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -210,19 +667,128 @@
 			};
 			name = Release;
 		};
+		CB0000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aphasiatherapy.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AphasiaTherapy.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AphasiaTherapy";
+			};
+			name = Debug;
+		};
+		CB0000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aphasiatherapy.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AphasiaTherapy.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AphasiaTherapy";
+			};
+			name = Release;
+		};
+		CB0000000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aphasiatherapy.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = AphasiaTherapy;
+			};
+			name = Debug;
+		};
+		CB0000000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aphasiatherapy.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = AphasiaTherapy;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		AphasiaTherapy = {
+		CF0000000000000000000001 /* Build configuration list for PBXProject "AphasiaTherapy" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				Debug,
-				Release,
+				CB0000000000000000000001 /* Debug */,
+				CB0000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CF0000000000000000000002 /* Build configuration list for PBXNativeTarget "AphasiaTherapy" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB0000000000000000000003 /* Debug */,
+				CB0000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CF0000000000000000000003 /* Build configuration list for PBXNativeTarget "AphasiaTherapyTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB0000000000000000000005 /* Debug */,
+				CB0000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CF0000000000000000000004 /* Build configuration list for PBXNativeTarget "AphasiaTherapyUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB0000000000000000000007 /* Debug */,
+				CB0000000000000000000008 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = Project;
+	rootObject = 0C0000000000000000000001 /* Project object */;
 }

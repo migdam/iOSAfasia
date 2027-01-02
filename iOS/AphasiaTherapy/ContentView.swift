@@ -2,28 +2,36 @@
 //  ContentView.swift
 //  AphasiaTherapy
 //
-//  Main content view that handles navigation based on authentication state
+//  Shows the app, or the way into it
 //
 
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
-    @EnvironmentObject var authManager: AuthenticationManager
-    @EnvironmentObject var localizationManager: LocalizationManager
+    @EnvironmentObject private var authManager: AuthenticationManager
 
     var body: some View {
         Group {
-            if authManager.isAuthenticated {
+            if authManager.isAuthenticated || authManager.isGuest {
                 MainTabView()
             } else {
                 AuthenticationView()
             }
         }
-        .onAppear {
-            // Check for stored authentication token
-            authManager.checkAuthenticationStatus()
+        #if targetEnvironment(macCatalyst)
+        .onAppear(perform: Self.limitWindowSize)
+        #endif
+    }
+
+    #if targetEnvironment(macCatalyst)
+    /// Below this size the buttons of an exercise no longer fit.
+    private static func limitWindowSize() {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            scene.sizeRestrictions?.minimumSize = CGSize(width: 480, height: 720)
         }
     }
+    #endif
 }
 
 struct ContentView_Previews: PreviewProvider {
@@ -32,5 +40,6 @@ struct ContentView_Previews: PreviewProvider {
             .environmentObject(AuthenticationManager())
             .environmentObject(APIClient())
             .environmentObject(LocalizationManager())
+            .environmentObject(SettingsStore.shared)
     }
 }

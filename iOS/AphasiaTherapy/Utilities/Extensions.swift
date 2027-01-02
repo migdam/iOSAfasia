@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftUI
+import UIKit
 
 // MARK: - Date Extensions
 
@@ -57,22 +58,6 @@ extension String {
     }
 }
 
-// MARK: - Color Extensions
-
-extension Color {
-    static let primaryBlue = Color(red: 0.0, green: 0.478, blue: 1.0)
-    static let primaryPurple = Color(red: 0.686, green: 0.322, blue: 0.871)
-
-    static let successGreen = Color(red: 0.298, green: 0.686, blue: 0.314)
-    static let errorRed = Color(red: 0.937, green: 0.325, blue: 0.314)
-    static let warningOrange = Color(red: 1.0, green: 0.584, blue: 0.0)
-
-    static let backgroundLight = Color(red: 0.949, green: 0.949, blue: 0.969)
-    static let cardBackground = Color.white
-    static let textPrimary = Color.black
-    static let textSecondary = Color.gray
-}
-
 // MARK: - Double Extensions
 
 extension Double {
@@ -119,20 +104,5 @@ struct RoundedCorner: Shape {
 extension Array {
     subscript(safe index: Int) -> Element? {
         return indices.contains(index) ? self[index] : nil
-    }
-}
-
-// MARK: - UserDefaults Extensions
-
-extension UserDefaults {
-    func setCodable<T: Codable>(_ value: T, forKey key: String) {
-        if let encoded = try? JSONEncoder().encode(value) {
-            set(encoded, forKey: key)
-        }
-    }
-
-    func codable<T: Codable>(forKey key: String) -> T? {
-        guard let data = data(forKey: key) else { return nil }
-        return try? JSONDecoder().decode(T.self, from: data)
     }
 }

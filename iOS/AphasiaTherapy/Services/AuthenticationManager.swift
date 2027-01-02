@@ -13,13 +13,22 @@ class AuthenticationManager: ObservableObject {
     @Published var currentUser: User?
     @Published var authToken: String?
     @Published var isLoading = false
-    @Published var errorMessage: String?
+    /// Key of a text that explains what went wrong.
+    @Published var errorKey: String?
+    /// True when the user chose the no-login "practice" mode. Remembered, so the
+    /// choice has to be made only once.
+    @Published var isGuest = UserDefaults.standard.bool(forKey: AuthenticationManager.guestKey) {
+        didSet { UserDefaults.standard.set(isGuest, forKey: Self.guestKey) }
+    }
+
+    private static let guestKey = "isGuest"
 
     private let apiClient: APIClient
     private let keychainService = KeychainService()
 
     init(apiClient: APIClient = APIClient()) {
         self.apiClient = apiClient
+        checkAuthenticationStatus()
     }
 
     // MARK: - Authentication Status
@@ -27,9 +36,12 @@ class AuthenticationManager: ObservableObject {
     func checkAuthenticationStatus() {
         if let token = keychainService.getToken(),
            let userData = keychainService.getUserData() {
+            ResultsOwner.change(to: userData.id)
             self.authToken = token
             self.currentUser = userData
             self.isAuthenticated = true
+        } else {
+            ResultsOwner.change(to: nil)
         }
     }
 
@@ -38,7 +50,7 @@ class AuthenticationManager: ObservableObject {
     @MainActor
     func login(email: String, password: String) async {
         isLoading = true
-        errorMessage = nil
+        errorKey = nil
 
         do {
             let response = try await apiClient.login(email: email, password: password)
@@ -46,13 +58,14 @@ class AuthenticationManager: ObservableObject {
             // Save to keychain
             keychainService.saveToken(response.accessToken)
             keychainService.saveUserData(response.user)
+            ResultsOwner.change(to: response.user.id)
 
             // Update state
             self.authToken = response.accessToken
             self.currentUser = response.user
             self.isAuthenticated = true
         } catch {
-            errorMessage = error.localizedDescription
+            errorKey = APIError.messageKey(for: error, isRegistering: false)
         }
 
         isLoading = false
@@ -63,7 +76,7 @@ class AuthenticationManager: ObservableObject {
     @MainActor
     func register(email: String, password: String, name: String, language: String) async {
         isLoading = true
-        errorMessage = nil
+        errorKey = nil
 
         do {
             let response = try await apiClient.register(
@@ -76,13 +89,14 @@ class AuthenticationManager: ObservableObject {
             // Save to keychain
             keychainService.saveToken(response.accessToken)
             keychainService.saveUserData(response.user)
+            ResultsOwner.change(to: response.user.id)
 
             // Update state
             self.authToken = response.accessToken
             self.currentUser = response.user
             self.isAuthenticated = true
         } catch {
-            errorMessage = error.localizedDescription
+            errorKey = APIError.messageKey(for: error, isRegistering: true)
         }
 
         isLoading = false
@@ -93,19 +107,29 @@ class AuthenticationManager: ObservableObject {
     @MainActor
     func logout() {
         keychainService.clearAll()
+        ResultsOwner.change(to: nil)
         authToken = nil
         currentUser = nil
         isAuthenticated = false
+        isGuest = false
+    }
+
+    /// Enters a no-account practice session backed by built-in sample content.
+    @MainActor
+    func continueAsGuest() {
+        errorKey = nil
+        isGuest = true
     }
 
     // MARK: - Update Profile
 
+    /// Returns whether the changes were saved.
     @MainActor
-    func updateProfile(_ profile: UserProfile) async {
-        guard let token = authToken else { return }
+    func updateProfile(_ profile: UserProfile) async -> Bool {
+        guard let token = authToken else { return false }
 
         isLoading = true
-        errorMessage = nil
+        defer { isLoading = false }
 
         do {
             let updatedProfile = try await apiClient.updateUserProfile(token: token, profile: profile)
@@ -120,11 +144,10 @@ class AuthenticationManager: ObservableObject {
                 keychainService.saveUserData(user)
                 self.currentUser = user
             }
+            return true
         } catch {
-            errorMessage = error.localizedDescription
+            return false
         }
-
-        isLoading = false
     }
 }
 
