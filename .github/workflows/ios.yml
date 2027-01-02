@@ -2,7 +2,8 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    # The default branch, under its present name and in case it is renamed to main.
+    branches: [main, claude/build-ios-app-01Eq7iTS1khm55SAZMxLmDeB]
   pull_request:
   workflow_dispatch:
 

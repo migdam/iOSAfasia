@@ -210,8 +210,8 @@ swift test --package-path iOS
 ```
 
 In Xcode, `⌘ + U` also runs the interface tests, which use the app like a person would and
-leave screenshots in the results. On every pull request, all tests run on an iPhone, an
-iPad and a Mac.
+leave screenshots in the results. For every pull request and every change to the default
+branch, all tests run on an iPhone, an iPad and a Mac.
 
 ### Manual Testing
 
